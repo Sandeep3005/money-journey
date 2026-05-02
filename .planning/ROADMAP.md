@@ -13,7 +13,7 @@
 
 ## Phase 1: Foundation
 
-**Status:** In Progress — Plans 01–03 complete (monorepo scaffold + DB layer + REST API)
+**Status:** COMPLETE — All 4 plans complete
 
 **Plan progress:**
 | Plan | Name | Status | Summary |
@@ -21,7 +21,7 @@
 | 01 | Monorepo Scaffold + Docker | Complete | `01-01-SUMMARY.md` |
 | 02 | Database Schema + Migration Runner | Complete | `01-02-SUMMARY.md` |
 | 03 | Express REST API (Auth + CRUD) | Complete | `01-03-SUMMARY.md` |
-| 04 | React SPA Shell + Router | Pending | — |
+| 04 | React SPA Shell + Router | Complete | `01-04-SUMMARY.md` |
 
 **Goal:** The app is installable and usable. Contributors can be set up, log in, and enter all journey and component data through the wizard and forms.
 
@@ -88,4 +88,4 @@
 
 ---
 *Roadmap created: 2026-05-01*
-*Last updated: 2026-05-02 after Phase 1 Plan 03 complete (Express REST API: auth, setup, journeys, components)*
+*Last updated: 2026-05-02 after Phase 1 Plan 04 complete (React SPA shell: Tailwind v4, Shadcn/UI, AuthContext, React Router v7 with 3 redirect gates)*
