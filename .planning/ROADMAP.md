@@ -13,6 +13,13 @@
 
 ## Phase 1: Foundation
 
+**Status:** In Progress — Plan 01 complete (monorepo scaffold + Docker delivery)
+
+**Plan progress:**
+| Plan | Name | Status | Summary |
+|------|------|--------|---------|
+| 01 | Monorepo Scaffold + Docker | Complete | `01-01-SUMMARY.md` |
+
 **Goal:** The app is installable and usable. Contributors can be set up, log in, and enter all journey and component data through the wizard and forms.
 
 **Requirements:** AUTH-01, AUTH-02, AUTH-03, AUTH-04, AUTH-05, AUTH-06, AUTH-07, AUTH-08, WIZ-01, WIZ-02, WIZ-03, WIZ-04, WIZ-05, WIZ-06, WIZ-07, WIZ-08, JRNY-01, JRNY-02, COMP-01, COMP-02, COMP-03, COMP-04, COMP-05, COMP-06, COMP-07
@@ -78,4 +85,4 @@
 
 ---
 *Roadmap created: 2026-05-01*
-*Last updated: 2026-05-01 after initial creation*
+*Last updated: 2026-05-02 after Phase 1 Plan 01 complete*
