@@ -13,6 +13,11 @@ import cors from 'cors';
 import morgan from 'morgan';
 import path from 'path';
 import { runMigrations } from './db/migrate.js';
+import setupRouter from './routes/setup.js';
+import authRouter from './routes/auth.js';
+import contributorsRouter from './routes/contributors.js';
+import journeysRouter from './routes/journeys.js';
+import componentsRouter from './routes/components.js';
 
 const app = express();
 const PORT = process.env.PORT ?? 3000;
@@ -38,12 +43,12 @@ app.get('/api/health', (_req, res) => {
   res.json({ ok: true });
 });
 
-// ── TODO: API routes (implemented in Plans 02–03) ─────────────────────────────
-// app.use('/api/setup', setupRouter);
-// app.use('/api/auth', authRouter);
-// app.use('/api/contributors', contributorsRouter);
-// app.use('/api/journeys', journeysRouter);
-// app.use('/api/components', componentsRouter);
+// ── API routes ────────────────────────────────────────────────────────────────
+app.use('/api/setup', setupRouter);
+app.use('/api/auth', authRouter);
+app.use('/api/contributors', contributorsRouter);
+app.use('/api/journeys', journeysRouter);
+app.use('/api/components', componentsRouter);
 
 // ── Serve React SPA ───────────────────────────────────────────────────────────
 // Static files from ./public (Express serves Vite build output, D-09)
