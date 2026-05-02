@@ -11,7 +11,7 @@ See: .planning/PROJECT.md (updated 2026-05-01)
 
 | Phase | Name | Status | Plans |
 |-------|------|--------|-------|
-| 1 | Foundation | ◑ In Progress | Plans 01–02 complete |
+| 1 | Foundation | ◑ In Progress | Plans 01–03 complete |
 | 2 | Dashboard | ○ Pending | Not started |
 | 3 | Planning | ○ Pending | Not started |
 | 4 | Succession | ○ Pending | Not started |
@@ -22,9 +22,9 @@ See: .planning/PROJECT.md (updated 2026-05-01)
 
 Goal: The app is usable — contributors can log in and enter all journey and component data.
 
-**Progress:** Plans 01–02 of N complete
+**Progress:** Plans 01–03 of 4 complete
 
-Next plan: Plan 03 — Auth, contributors, journeys, and components REST API routes
+Next plan: Plan 04 — React SPA shell (Tailwind v4 theme, Shadcn/UI, AuthContext, router with 3 redirect gates)
 
 ## Decisions
 
@@ -47,13 +47,14 @@ Next plan: Plan 03 — Auth, contributors, journeys, and components REST API rou
 |-------|------|----------|-------|-------|
 | 01-foundation | 01 | 7min | 2 | 20 |
 | 01-foundation | 02 | 4min | 2 | 6 |
+| 01-foundation | 03 | ~13min | 2 | 10 |
 
 ## Last Session
 
-**Stopped at:** 2026-05-02T06:18:27Z
-**Stopped at:** Completed 01-02-PLAN.md
+**Stopped at:** 2026-05-02
+**Stopped at:** Completed 01-03-PLAN.md (Express REST API — auth, routes, role enforcement)
 **Resume file:** None
 
 ---
 *Initialized: 2026-05-01*
-*Updated: 2026-05-02 — Phase 1 Plan 02 complete (SQLite DB layer + migration runner)*
+*Updated: 2026-05-02 — Phase 1 Plan 03 complete (Express REST API: auth, setup, journeys, components)*
