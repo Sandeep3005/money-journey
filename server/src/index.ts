@@ -51,7 +51,8 @@ app.use(express.static(PUBLIC_DIR));
 
 // Catch-all: return index.html for any non-API route so React Router handles
 // client-side navigation (SPA routing, D-09, D-11)
-app.get('*', (_req, res) => {
+// NOTE: Express v5 (P-03) requires {*path} instead of the wildcard '*' pattern
+app.get('{*path}', (_req, res) => {
   res.sendFile(path.join(PUBLIC_DIR, 'index.html'));
 });
 
