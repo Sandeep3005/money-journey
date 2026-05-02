@@ -1,3 +1,12 @@
+/**
+ * Money Journey — Express server entrypoint
+ *
+ * Architecture (D-07, D-08, D-09):
+ *   - REST API at /api/* served by Express
+ *   - React SPA served statically from ./public (built client)
+ *   - Single port (3000) handles both API and SPA (D-09)
+ *   - Vite dev server proxies /api to this server during local development (D-10)
+ */
 import express from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
@@ -8,27 +17,45 @@ const app = express();
 const PORT = process.env.PORT ?? 3000;
 
 // TODO: runMigrations() — implemented in Plan 02
+// import { runMigrations } from './db/migrate.js';
+// runMigrations();
 
-// Security middleware
-app.use(helmet({ contentSecurityPolicy: false })); // CSP off for SPA development (D-09)
-app.use(cors({ origin: ['http://localhost:3000', 'http://localhost:5173'] })); // Allow both prod and Vite dev ports (T-01-04)
+// ── Security middleware ────────────────────────────────────────────────────────
+// CSP is disabled for SPA development — re-enable with strict policy in production (D-09)
+app.use(helmet({ contentSecurityPolicy: false }));
+
+// CORS: Allow only localhost origins to prevent cross-origin abuse (T-01-04)
+// Accepts both Docker (port 3000) and Vite dev server (port 5173)
+app.use(cors({ origin: ['http://localhost:3000', 'http://localhost:5173'] }));
+
 app.use(express.json());
 app.use(morgan('dev'));
 
-// Health check
+// ── Health check ──────────────────────────────────────────────────────────────
 app.get('/api/health', (_req, res) => {
   res.json({ ok: true });
 });
 
-// Serve React SPA — must come AFTER all API routes (D-09)
+// ── TODO: API routes (implemented in Plans 02–03) ─────────────────────────────
+// app.use('/api/setup', setupRouter);
+// app.use('/api/auth', authRouter);
+// app.use('/api/contributors', contributorsRouter);
+// app.use('/api/journeys', journeysRouter);
+// app.use('/api/components', componentsRouter);
+
+// ── Serve React SPA ───────────────────────────────────────────────────────────
+// Static files from ./public (Express serves Vite build output, D-09)
+// MUST come AFTER all /api routes so API endpoints are not intercepted
 const PUBLIC_DIR = path.join(import.meta.dirname, '..', 'public');
 app.use(express.static(PUBLIC_DIR));
 
-// Catch-all: return index.html for SPA client-side routing (D-09)
+// Catch-all: return index.html for any non-API route so React Router handles
+// client-side navigation (SPA routing, D-09, D-11)
 app.get('*', (_req, res) => {
   res.sendFile(path.join(PUBLIC_DIR, 'index.html'));
 });
 
+// ── Start server ──────────────────────────────────────────────────────────────
 app.listen(PORT, () => {
   console.log(`Money Journey running at http://localhost:${PORT}`);
 });
