@@ -13,12 +13,13 @@
 
 ## Phase 1: Foundation
 
-**Status:** In Progress — Plan 01 complete (monorepo scaffold + Docker delivery)
+**Status:** In Progress — Plans 01–02 complete (monorepo scaffold + DB layer)
 
 **Plan progress:**
 | Plan | Name | Status | Summary |
 |------|------|--------|---------|
 | 01 | Monorepo Scaffold + Docker | Complete | `01-01-SUMMARY.md` |
+| 02 | Database Schema + Migration Runner | Complete | `01-02-SUMMARY.md` |
 
 **Goal:** The app is installable and usable. Contributors can be set up, log in, and enter all journey and component data through the wizard and forms.
 
@@ -85,4 +86,4 @@
 
 ---
 *Roadmap created: 2026-05-01*
-*Last updated: 2026-05-02 after Phase 1 Plan 01 complete*
+*Last updated: 2026-05-02 after Phase 1 Plan 02 complete (SQLite DB layer + migration runner)*

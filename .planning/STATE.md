@@ -11,7 +11,7 @@ See: .planning/PROJECT.md (updated 2026-05-01)
 
 | Phase | Name | Status | Plans |
 |-------|------|--------|-------|
-| 1 | Foundation | ◑ In Progress | Plan 01 complete |
+| 1 | Foundation | ◑ In Progress | Plans 01–02 complete |
 | 2 | Dashboard | ○ Pending | Not started |
 | 3 | Planning | ○ Pending | Not started |
 | 4 | Succession | ○ Pending | Not started |
@@ -22,9 +22,9 @@ See: .planning/PROJECT.md (updated 2026-05-01)
 
 Goal: The app is usable — contributors can log in and enter all journey and component data.
 
-**Progress:** Plan 01 of N complete (monorepo scaffold + Docker delivery)
+**Progress:** Plans 01–02 of N complete
 
-Next plan: Plan 02 — Database schema and migration runner
+Next plan: Plan 03 — Auth, contributors, journeys, and components REST API routes
 
 ## Decisions
 
@@ -32,6 +32,8 @@ Next plan: Plan 02 — Database schema and migration runner
 - Express v5 catch-all uses `{*path}` syntax (not `'*'`) — breaking change in path-to-regexp
 - `noEmit: true` in client/tsconfig.json — tsc is type-check only; Vite handles bundling
 - `package-lock.json` committed for both packages — required for reproducible `npm ci` in Docker
+- Hand-rolled migration runner — `better-sqlite3-migrations` package does not exist on npm (verified 404)
+- `db.transaction()()` wraps exec+record atomically — if SQL fails, filename is not recorded and migration retries
 
 ## Notes
 
@@ -44,13 +46,14 @@ Next plan: Plan 02 — Database schema and migration runner
 | Phase | Plan | Duration | Tasks | Files |
 |-------|------|----------|-------|-------|
 | 01-foundation | 01 | 7min | 2 | 20 |
+| 01-foundation | 02 | 4min | 2 | 6 |
 
 ## Last Session
 
-**Stopped at:** 2026-05-02T06:11:55Z
-**Stopped at:** Completed 01-01-PLAN.md
+**Stopped at:** 2026-05-02T06:18:27Z
+**Stopped at:** Completed 01-02-PLAN.md
 **Resume file:** None
 
 ---
 *Initialized: 2026-05-01*
-*Updated: 2026-05-02 — Phase 1 Plan 01 complete (monorepo scaffold)*
+*Updated: 2026-05-02 — Phase 1 Plan 02 complete (SQLite DB layer + migration runner)*
