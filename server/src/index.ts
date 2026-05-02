@@ -12,13 +12,15 @@ import helmet from 'helmet';
 import cors from 'cors';
 import morgan from 'morgan';
 import path from 'path';
+import { runMigrations } from './db/migrate.js';
 
 const app = express();
 const PORT = process.env.PORT ?? 3000;
 
-// TODO: runMigrations() — implemented in Plan 02
-// import { runMigrations } from './db/migrate.js';
-// runMigrations();
+// Run DB migrations on startup — creates all tables if they don't exist (Plan 02).
+// Idempotent: safe to call on every restart; skips already-applied migrations.
+// Must run BEFORE any route handler can receive a request.
+runMigrations();
 
 // ── Security middleware ────────────────────────────────────────────────────────
 // CSP is disabled for SPA development — re-enable with strict policy in production (D-09)
