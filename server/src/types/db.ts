@@ -32,8 +32,23 @@ export interface DbJourney {
   journey_type: 'long' | 'short';
   journey_subtype: string | null;
   target_amount: number;
+  target_date: string | null;
   created_at: string;
   updated_at: string;
+}
+
+// ── Dashboard Journey (API response) ─────────────────────────────────────────
+// Extends DbJourney with aggregated fields computed by the dashboard SQL query.
+// current_total:   SUM(components.current_amount) — 0 when journey has no components.
+// component_count: COUNT of component rows for this journey.
+// flag_count:      count of components where nominee_applicable = 1 AND nominee_status = 'not_done'.
+// contributors:    comma-separated contributor names (GROUP_CONCAT) for the meta line.
+// All four fields are NUMBER / STRING from better-sqlite3 synchronous aggregates.
+export interface DashboardJourney extends DbJourney {
+  current_total: number;
+  component_count: number;
+  flag_count: number;
+  contributors: string | null;
 }
 
 // ── Journey Contributors ───────────────────────────────────────────────────────

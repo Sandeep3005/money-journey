@@ -3,7 +3,7 @@ import { z } from 'zod';
 import db from '../db/index.js';
 import { requireAuth } from '../middleware/requireAuth.js';
 import { requireAdmin } from '../middleware/requireAdmin.js';
-import type { DbJourney } from '../types/db.js';
+import type { DbJourney, DashboardJourney } from '../types/db.js';
 
 const router = Router();
 
@@ -15,6 +15,7 @@ const JourneySchema = z.object({
   journey_type: z.enum(['long', 'short']),
   journey_subtype: z.string().max(100).optional(),
   target_amount: z.number().positive('Target amount must be positive'),
+  target_date: z.string().max(100).optional(),
   contributor_ids: z.array(z.number().int().positive()).min(1, 'At least one contributor required'),
 });
 
@@ -30,6 +31,48 @@ router.get('/', (req, res) => {
       WHERE jc.contributor_id = ?
       ORDER BY j.name ASC
     `).all(req.sessionUser!.id) as DbJourney[];
+  }
+  res.json(journeys);
+});
+
+// GET /api/journeys/dashboard — DASH-01/JRNY-03: journeys enriched with aggregated totals and flag counts
+// CRITICAL: This route must appear BEFORE router.get('/:id') to prevent path capture.
+router.get('/dashboard', (req, res) => {
+  const SQL_ADMIN = `
+    SELECT
+      j.*,
+      COALESCE(SUM(c.current_amount), 0)                            AS current_total,
+      COUNT(c.id)                                                    AS component_count,
+      COUNT(CASE WHEN c.nominee_applicable = 1
+                 AND c.nominee_status = 'not_done' THEN 1 END)      AS flag_count,
+      GROUP_CONCAT(DISTINCT contrib.name)                            AS contributors
+    FROM journeys j
+    LEFT JOIN components c ON c.journey_id = j.id
+    LEFT JOIN contributors contrib ON contrib.id = c.contributor_id
+    GROUP BY j.id
+    ORDER BY j.name ASC
+  `;
+  const SQL_CONTRIBUTOR = `
+    SELECT
+      j.*,
+      COALESCE(SUM(c.current_amount), 0)                            AS current_total,
+      COUNT(c.id)                                                    AS component_count,
+      COUNT(CASE WHEN c.nominee_applicable = 1
+                 AND c.nominee_status = 'not_done' THEN 1 END)      AS flag_count,
+      GROUP_CONCAT(DISTINCT contrib.name)                            AS contributors
+    FROM journeys j
+    INNER JOIN journey_contributors jc ON jc.journey_id = j.id
+    LEFT JOIN components c ON c.journey_id = j.id
+    LEFT JOIN contributors contrib ON contrib.id = c.contributor_id
+    WHERE jc.contributor_id = ?
+    GROUP BY j.id
+    ORDER BY j.name ASC
+  `;
+  let journeys: DashboardJourney[];
+  if (req.sessionUser!.role === 'admin') {
+    journeys = db.prepare(SQL_ADMIN).all() as DashboardJourney[];
+  } else {
+    journeys = db.prepare(SQL_CONTRIBUTOR).all(req.sessionUser!.id) as DashboardJourney[];
   }
   res.json(journeys);
 });
@@ -66,12 +109,12 @@ router.post('/', requireAdmin, (req, res) => {
     res.status(400).json({ error: 'Invalid input', details: parseResult.error.issues });
     return;
   }
-  const { name, journey_type, journey_subtype, target_amount, contributor_ids } = parseResult.data;
+  const { name, journey_type, journey_subtype, target_amount, target_date, contributor_ids } = parseResult.data;
 
   const result = db.transaction(() => {
     const journeyResult = db.prepare(
-      'INSERT INTO journeys (name, journey_type, journey_subtype, target_amount) VALUES (?, ?, ?, ?)'
-    ).run(name, journey_type, journey_subtype ?? null, target_amount);
+      'INSERT INTO journeys (name, journey_type, journey_subtype, target_amount, target_date) VALUES (?, ?, ?, ?, ?)'
+    ).run(name, journey_type, journey_subtype ?? null, target_amount, target_date ?? null);
 
     const journeyId = journeyResult.lastInsertRowid as number;
     const insertJC = db.prepare(
@@ -102,16 +145,17 @@ router.patch('/:id', requireAdmin, (req, res) => {
   }
   const data = parseResult.data;
   db.transaction(() => {
-    if (data.name !== undefined || data.journey_type !== undefined || data.target_amount !== undefined) {
+    if (data.name !== undefined || data.journey_type !== undefined || data.target_amount !== undefined || data.target_date !== undefined) {
       db.prepare(`
         UPDATE journeys SET
           name = COALESCE(?, name),
           journey_type = COALESCE(?, journey_type),
           journey_subtype = COALESCE(?, journey_subtype),
           target_amount = COALESCE(?, target_amount),
+          target_date = COALESCE(?, target_date),
           updated_at = datetime('now')
         WHERE id = ?
-      `).run(data.name ?? null, data.journey_type ?? null, data.journey_subtype ?? null, data.target_amount ?? null, journey.id);
+      `).run(data.name ?? null, data.journey_type ?? null, data.journey_subtype ?? null, data.target_amount ?? null, data.target_date ?? null, journey.id);
     }
     if (data.contributor_ids) {
       db.prepare('DELETE FROM journey_contributors WHERE journey_id = ?').run(journey.id);
