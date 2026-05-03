@@ -543,8 +543,39 @@ export default function JourneySetup() {
             </div>
 
             <div className="space-y-2">
+              <Label htmlFor="dInstrumentId">Account / Policy ID <span className="text-muted-foreground text-xs">(optional)</span></Label>
+              <Input
+                id="dInstrumentId"
+                placeholder="e.g. Folio no., FD account no."
+                value={dInstrumentId}
+                onChange={e => setDInstrumentId(e.target.value)}
+              />
+            </div>
+
+            <div className="space-y-2">
               <Label htmlFor="dAmount">Current amount (₹)</Label>
               <Input id="dAmount" type="number" min="0" placeholder="0" value={dAmount} onChange={e => setDAmount(e.target.value)} />
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-2">
+                <Label htmlFor="dStartDate">Start date</Label>
+                <Input
+                  id="dStartDate"
+                  type="date"
+                  value={dStartDate}
+                  onChange={e => setDStartDate(e.target.value)}
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="dMaturityDate">Maturity date</Label>
+                <Input
+                  id="dMaturityDate"
+                  type="date"
+                  value={dMaturityDate}
+                  onChange={e => setDMaturityDate(e.target.value)}
+                />
+              </div>
             </div>
 
             <div className="space-y-2">
@@ -575,6 +606,17 @@ export default function JourneySetup() {
                 <div className="space-y-2">
                   <Label htmlFor="dNomineeName">Nominee name</Label>
                   <Input id="dNomineeName" placeholder="e.g. Priya Chikhale" value={dNomineeName} onChange={e => setDNomineeName(e.target.value)} />
+                </div>
+              )}
+              {dNomineeApplicable && (
+                <div className="space-y-2">
+                  <Label htmlFor="dNomineeRelationship">Nominee relationship</Label>
+                  <Input
+                    id="dNomineeRelationship"
+                    placeholder="e.g. Spouse, Parent, Child"
+                    value={dNomineeRelationship}
+                    onChange={e => setDNomineeRelationship(e.target.value)}
+                  />
                 </div>
               )}
             </div>
