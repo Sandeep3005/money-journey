@@ -12,3 +12,6 @@ server/data/
 *.db-shm
 *.db-wal
 .planning/
+package.json
+CLAUDE.md
+data/
