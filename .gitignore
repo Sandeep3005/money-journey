@@ -8,3 +8,6 @@ server/data/
 .claude
 .planning/
 !.planning/STATE.md
+*.db
+*.db-shm
+*.db-wal

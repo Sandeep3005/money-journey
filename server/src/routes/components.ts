@@ -23,6 +23,14 @@ const ComponentSchema = z.object({
   nominee_relationship: z.string().max(100).optional(),
 });
 
+// GET /api/components/instrument-types — get all distinct instrument types saved in DB
+router.get('/instrument-types', (_req, res) => {
+  const rows = db.prepare(
+    'SELECT DISTINCT instrument_type FROM components ORDER BY instrument_type ASC'
+  ).all() as { instrument_type: string }[];
+  res.json(rows.map(r => r.instrument_type));
+});
+
 // GET /api/components?journey_id=N — get components for a journey
 router.get('/', (req, res) => {
   const journeyId = req.query.journey_id;

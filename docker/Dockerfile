@@ -3,7 +3,7 @@ FROM node:22-alpine AS client-builder
 WORKDIR /app
 
 COPY client/package*.json ./client/
-RUN cd client && npm ci
+RUN cd client && npm install
 
 COPY client/ ./client/
 RUN cd client && npm run build
@@ -16,10 +16,10 @@ WORKDIR /app
 RUN apk add --no-cache python3 make g++
 
 COPY server/package*.json ./server/
-RUN cd server && npm ci
+RUN cd server && npm install
 
 COPY server/ ./server/
-RUN cd server && npm run build
+RUN cd server && npm run build && mkdir -p dist/db/migrations && cp src/db/migrations/*.sql dist/db/migrations/
 
 # ── Stage 3: Runtime ───────────────────────────────────────────────────
 FROM node:22-alpine AS runtime
@@ -31,7 +31,7 @@ RUN apk add --no-cache python3 make g++
 
 # Copy server production deps (re-install to get compiled native bindings for this image)
 COPY server/package*.json ./
-RUN npm ci --omit=dev
+RUN npm install --omit=dev
 
 # Copy compiled server from builder
 COPY --from=server-builder /app/server/dist ./dist

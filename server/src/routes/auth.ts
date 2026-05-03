@@ -18,7 +18,7 @@ const loginRateLimit = rateLimit({
 
 const LoginSchema = z.object({
   contributorId: z.number().int().positive(),
-  pin: z.string().length(6).regex(/^[A-Za-z0-9]{6}$/, 'PIN must be 6 alphanumeric characters'),
+  pin: z.string().length(6).regex(/^\d{6}$/, 'PIN must be a 6-digit number'),
 });
 
 // POST /api/auth/login — AUTH-03: name dropdown + PIN entry

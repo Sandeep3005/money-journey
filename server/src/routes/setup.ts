@@ -30,7 +30,7 @@ router.get('/contributors', (_req, res) => {
 const ContributorInputSchema = z.object({
   name: z.string().min(1, 'Name is required').max(100),
   role: z.enum(['admin', 'contributor']),
-  pin: z.string().length(6).regex(/^[A-Za-z0-9]{6}$/, 'PIN must be 6 alphanumeric characters'),
+  pin: z.string().length(6).regex(/^\d{6}$/, 'PIN must be a 6-digit number'),
 });
 
 const SetupPayloadSchema = z.object({

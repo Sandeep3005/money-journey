@@ -4,8 +4,8 @@ import { useAuth } from '../contexts/AuthContext';
 import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
-import { Card, CardContent, CardHeader, CardTitle } from '../components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '../components/ui/dialog';
+import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from '../components/ui/accordion';
 import { Plus, Trash2, CheckCircle2, Circle, Target, Lock, Pencil } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { apiFetch } from '../lib/api';
@@ -40,7 +40,7 @@ interface Contributor {
   role: 'admin' | 'contributor';
 }
 
-const DEFAULT_INSTRUMENT_TYPES = ['Mutual Fund', 'Fixed Deposit', 'Stocks', 'Post Office'];
+const DEFAULT_INSTRUMENT_TYPES = ['Mutual Fund', 'Fixed Deposit', 'Stocks'];
 
 export default function JourneySetup() {
   const { user, isAdmin } = useAuth();
@@ -485,16 +485,45 @@ export default function JourneySetup() {
                       No components yet. Add one to start tracking investments for this journey.
                     </div>
                   ) : (
-                    <div className="space-y-3">
-                      {components.map((comp) => (
-                        <ComponentCard
-                          key={comp.id}
-                          component={comp}
-                          journeyId={selectedJourneyId}
-                          contributors={contributors}
-                          onEdit={openEditComp}
-                        />
-                      ))}
+                    <div className="space-y-6">
+                      {(() => {
+                        const byOwner: Record<string, Record<string, Component[]>> = {};
+                        for (const comp of components) {
+                          const ownerName = contributors.find(c => c.id === comp.contributor_id)?.name ?? 'Unknown';
+                          if (!byOwner[ownerName]) byOwner[ownerName] = {};
+                          if (!byOwner[ownerName][comp.instrument_type]) byOwner[ownerName][comp.instrument_type] = [];
+                          byOwner[ownerName][comp.instrument_type].push(comp);
+                        }
+                        return Object.entries(byOwner).map(([ownerName, byType]) => (
+                          <div key={ownerName} className="space-y-2">
+                            <h4 className="text-sm font-semibold text-foreground px-1">{ownerName}</h4>
+                            <div className="border border-border/60 rounded-lg overflow-hidden">
+                              <Accordion multiple>
+                                {Object.entries(byType).map(([type, comps]) => (
+                                  <AccordionItem key={type} value={`${ownerName}|${type}`}>
+                                    <AccordionTrigger className="px-4 bg-muted/30 hover:bg-muted/50 hover:no-underline items-center rounded-none">
+                                      <span className="text-xs font-bold text-muted-foreground uppercase tracking-wide">{type}</span>
+                                      <span className="text-xs text-muted-foreground ml-2">{comps.length} component{comps.length !== 1 ? 's' : ''}</span>
+                                    </AccordionTrigger>
+                                    <AccordionContent className="pb-0">
+                                      <div className="divide-y divide-border/40">
+                                        {comps.map(comp => (
+                                          <ComponentCard
+                                            key={comp.id}
+                                            component={comp}
+                                            journeyId={selectedJourneyId as number}
+                                            onEdit={openEditComp}
+                                          />
+                                        ))}
+                                      </div>
+                                    </AccordionContent>
+                                  </AccordionItem>
+                                ))}
+                              </Accordion>
+                            </div>
+                          </div>
+                        ));
+                      })()}
                     </div>
                   )}
                 </div>
@@ -605,7 +634,7 @@ export default function JourneySetup() {
               {dNomineeApplicable && (
                 <div className="space-y-2">
                   <Label htmlFor="dNomineeName">Nominee name</Label>
-                  <Input id="dNomineeName" placeholder="e.g. Priya Chikhale" value={dNomineeName} onChange={e => setDNomineeName(e.target.value)} />
+                  <Input id="dNomineeName" value={dNomineeName} onChange={e => setDNomineeName(e.target.value)} />
                 </div>
               )}
               {dNomineeApplicable && (
@@ -642,12 +671,10 @@ export default function JourneySetup() {
 function ComponentCard({
   component,
   journeyId,
-  contributors,
   onEdit,
 }: {
   component: Component;
   journeyId: number;
-  contributors: Contributor[];
   onEdit: (comp: Component) => void;
 }) {
   const { user, isAdmin } = useAuth();
@@ -655,7 +682,6 @@ function ComponentCard({
 
   const isOwner = component.contributor_id === user?.id;
   const canEdit = isAdmin || isOwner;
-  const ownerName = contributors.find(c => c.id === component.contributor_id)?.name ?? '—';
   const nomineeApplicable = !!component.nominee_applicable;
 
   const nomineeDisplay = !nomineeApplicable || component.nominee_status === 'not_applicable'
@@ -670,16 +696,16 @@ function ComponentCard({
   });
 
   return (
-    <Card className="border-muted/60 shadow-sm">
-      <CardHeader className="py-3 px-4 bg-muted/20 border-b flex flex-row items-center justify-between">
-        <CardTitle className="text-sm font-semibold text-foreground flex items-center gap-2">
-          <span className="text-xs font-bold text-muted-foreground uppercase tracking-wide">{component.instrument_type}</span>
+    <div>
+      <div className="py-3 px-4 flex flex-row items-center justify-between">
+        <div className="flex items-center gap-2">
+          <p className="text-sm font-semibold text-foreground">{component.instrument_name}</p>
           {nomineeApplicable && component.nominee_status === 'not_done' && (
             <span className="text-[10px] bg-destructive/10 text-destructive border border-destructive/20 px-2 py-0.5 rounded uppercase tracking-wider font-bold">
               Nominee Missing
             </span>
           )}
-        </CardTitle>
+        </div>
         {canEdit && (
           <div className="flex items-center gap-1">
             <Button variant="ghost" size="icon" className="h-7 w-7" onClick={() => onEdit(component)} title="Edit component">
@@ -698,28 +724,20 @@ function ComponentCard({
             )}
           </div>
         )}
-      </CardHeader>
+      </div>
 
-      <CardContent className="px-4 py-4 space-y-3">
-        <p className="text-base font-semibold text-foreground">{component.instrument_name}</p>
-
-        <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm">
-          <div>
-            <p className="text-xs text-muted-foreground mb-0.5">Current amount</p>
-            <p className="font-medium">₹{component.current_amount.toLocaleString('en-IN')}</p>
-          </div>
-          <div>
-            <p className="text-xs text-muted-foreground mb-0.5">Owner</p>
-            <p className="font-medium">{ownerName}</p>
-          </div>
-          <div className="col-span-2">
-            <p className="text-xs text-muted-foreground mb-0.5">Nominee</p>
-            <p className={`font-medium ${nomineeApplicable && component.nominee_status === 'not_done' ? 'text-destructive' : ''}`}>
-              {nomineeDisplay}
-            </p>
-          </div>
+      <div className="px-4 pb-4 grid grid-cols-2 gap-x-6 gap-y-2 text-sm">
+        <div>
+          <p className="text-xs text-muted-foreground mb-0.5">Current amount</p>
+          <p className="font-medium">₹{component.current_amount.toLocaleString('en-IN')}</p>
         </div>
-      </CardContent>
-    </Card>
+        <div>
+          <p className="text-xs text-muted-foreground mb-0.5">Nominee</p>
+          <p className={`font-medium ${nomineeApplicable && component.nominee_status === 'not_done' ? 'text-destructive' : ''}`}>
+            {nomineeDisplay}
+          </p>
+        </div>
+      </div>
+    </div>
   );
 }
