@@ -12,17 +12,23 @@ See: .planning/PROJECT.md (updated 2026-05-01)
 | Phase | Name | Status | Plans |
 |-------|------|--------|-------|
 | 1 | Foundation | COMPLETE | All 5 plans complete (Plan 05 ad hoc) |
-| 2 | Dashboard | ◆ In Progress | Plan 06 complete, Plan 07 pending |
+| 2 | Dashboard | COMPLETE | All 2 plans complete (Plans 06, 07) |
 | 3 | Planning | ○ Pending | Not started |
 | 4 | Succession | ○ Pending | Not started |
 
 ## Current Phase
 
-**Phase 2: Dashboard — In Progress**
+**Phase 2: Dashboard — COMPLETE**
 
 Goal: The Dashboard page shows journey progress, current totals, and nominee flags; ComponentForm gaps from Phase 1 are closed.
 
-**Progress:** Plan 06 complete (1/2 plans)
+**Progress:** All 2 plans complete
+
+Phase 2 Plan 07 delivered:
+- DashboardJourney interface in db.ts extending DbJourney with current_total, component_count, flag_count, contributors
+- GET /api/journeys/dashboard route in journeys.ts (registered before /:id) with role-based SQL fork and LEFT JOIN aggregation
+- Progress component created at client/src/components/ui/progress.tsx
+- Full Dashboard.tsx: sticky topbar, global alert banner (totalFlags > 0), 3 stat cards, journey cards with navy/green progress bars, per-card flag badges (silent clean state), empty state, admin-only Add journey button
 
 Phase 2 Plan 06 delivered:
 - ComponentForm dialog extended with instrument_id (Account/Policy ID), start_date, maturity_date, nominee_relationship fields
@@ -67,6 +73,11 @@ Phase 1 delivered:
 - ComponentForm is a self-contained sub-component with its own save button — avoids form-within-form nesting
 - nominee_relationship rendered in its own dNomineeApplicable conditional block (not merged with dNomineeName) — keeps conditional logic flat
 - ['dashboard'] query invalidated on both saveCompMutation and saveJourneyMutation onSuccess — prevents stale Dashboard after JourneySetup edits
+- GET /dashboard route registered before GET /:id in journeys.ts — Express path capture prevention
+- DashboardJourney interface placed between DbJourney and DbJourneyContributor in db.ts — logical type ordering
+- Global alert banner uses inline style border-left for amber left accent (not Tailwind border-l) — avoids CSS specificity conflicts
+- Progress track uses hardcoded #eef1f5 (not bg-muted CSS var) — exact UI-SPEC color match
+- Tailwind arbitrary variant [&>div]:bg-[#hex] used to override Shadcn Progress fill color per journey_type
 
 ## Notes
 
@@ -85,16 +96,19 @@ Phase 1 delivered:
 | 01-foundation | 04 | 6min | 2 | 25 |
 | 01-foundation | 05 | ad hoc | — | 9 |
 | 02-dashboard | 06 | 10min | 2 | 1 |
+| 02-dashboard | 07 | 3min | 2 | 4 |
 
 ## Last Session
 
 **Stopped at:** 2026-05-03
-**Stopped at:** Phase 2 Plan 06 complete — ComponentForm gaps closed (COMP-01/02/05)
-**Next step:** Execute Plan 02-07 (Dashboard page)
-**Resume file:** `.planning/phases/02-dashboard/02-07-PLAN.md`
+**Stopped at:** Phase 2 Plan 07 complete — Dashboard page built (JRNY-03, DASH-01–04)
+**Next step:** Phase 2 complete. Transition to Phase 3 (Planning — projection features) via /gsd-discuss-phase 3
+**Resume file:** None — Phase 2 fully complete
 
 ---
 *Initialized: 2026-05-01*
 *Updated: 2026-05-02 — Phase 1 Plan 04 complete (React SPA shell: Tailwind v4, Shadcn/UI, AuthContext, React Router v7 with 3 redirect gates)*
 *Updated: 2026-05-02 — Phase 1 Plan 05 (ad hoc) complete: Setup wizard + Journey/Component UI pages implemented outside GSD workflow*
 *Updated: 2026-05-03 — Phase 2 Plan 06 complete: ComponentForm gaps closed (COMP-01/02/05); four fields added to dialog*
+*Updated: 2026-05-03 — Phase 2 Plan 07 complete: Dashboard page built with aggregation API route and full UI*
+*Updated: 2026-05-03 — Phase 2 COMPLETE: all requirements JRNY-03, DASH-01–04 delivered*

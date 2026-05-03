@@ -47,17 +47,17 @@
 
 ## Phase 2: Dashboard
 
-**Status:** In Progress — Plan 06 complete, Plan 07 pending
+**Status:** COMPLETE — All 2 plans complete
 
 **Plan progress:**
 | Plan | Name | Status | Summary |
 |------|------|--------|---------|
 | 06 | ComponentForm Gap Cleanup (COMP-01, COMP-02, COMP-05) | Complete | `02-06-SUMMARY.md` |
-| 07 | Dashboard Implementation (JRNY-03, DASH-01–04) | - [ ] Pending | `02-07-SUMMARY.md` |
+| 07 | Dashboard Implementation (JRNY-03, DASH-01–04) | Complete | `02-07-SUMMARY.md` |
 
 Plans:
 - [x] 02-06-PLAN.md — Add start_date, maturity_date, instrument_id, nominee_relationship to ComponentForm dialog
-- [ ] 02-07-PLAN.md — Backend aggregation endpoint + full Dashboard page with stat cards, journey cards, progress bars, nominee flag badges
+- [x] 02-07-PLAN.md — Backend aggregation endpoint + full Dashboard page with stat cards, journey cards, progress bars, nominee flag badges
 
 **Plans:** 2 plans
 
@@ -114,3 +114,5 @@ Plans:
 *Updated: 2026-05-02 — Plan 05 added (ContributorSetup, PinLogin, JourneySetup + Components UI implemented ad hoc; target_date added to journeys; PIN changed to 6-digit numeric)*
 *Updated: 2026-05-03 — Phase 2 plans created: 02-06 (ComponentForm gap cleanup) and 02-07 (Dashboard implementation)*
 *Updated: 2026-05-03 — Phase 2 Plan 06 complete: ComponentForm gaps closed (COMP-01/02/05 — instrument_id, start_date, maturity_date, nominee_relationship)*
+*Updated: 2026-05-03 — Phase 2 Plan 07 complete: Dashboard page built (GET /api/journeys/dashboard aggregation route + full Dashboard.tsx with topbar, stat cards, journey cards, progress bars, flag badges)*
+*Updated: 2026-05-03 — Phase 2 COMPLETE: all 2 plans delivered (JRNY-03, DASH-01–04 requirements met)*
