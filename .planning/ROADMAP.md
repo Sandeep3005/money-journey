@@ -13,7 +13,7 @@
 
 ## Phase 1: Foundation
 
-**Status:** COMPLETE — All 4 plans complete
+**Status:** COMPLETE — All 5 plans complete (Plan 05 implemented ad hoc)
 
 **Plan progress:**
 | Plan | Name | Status | Summary |
@@ -22,6 +22,14 @@
 | 02 | Database Schema + Migration Runner | Complete | `01-02-SUMMARY.md` |
 | 03 | Express REST API (Auth + CRUD) | Complete | `01-03-SUMMARY.md` |
 | 04 | React SPA Shell + Router | Complete | `01-04-SUMMARY.md` |
+| 05 | Setup Wizard + Journey/Component UI | Complete (ad hoc) | `01-05-SUMMARY.md` |
+
+**Gaps from Plan 05 (address before Phase 2 or in a dedicated cleanup plan):**
+- COMP-01: `start_date` and `maturity_date` fields missing from ComponentForm UI
+- COMP-02: `instrument_id` (folio/account number) not exposed in UI
+- COMP-05: `nominee_relationship` not captured in UI
+- AUTH-02 deviation: PINs are 6-digit numeric (requirement said 6-letter) — deliberate UX decision
+- WIZ-03/WIZ-04 deviation: flat master-detail layout instead of step-by-step wizard — deliberate UX decision
 
 **Goal:** The app is installable and usable. Contributors can be set up, log in, and enter all journey and component data through the wizard and forms.
 
@@ -38,6 +46,20 @@
 ---
 
 ## Phase 2: Dashboard
+
+**Status:** Planned — 2 plans ready to execute
+
+**Plan progress:**
+| Plan | Name | Status | Summary |
+|------|------|--------|---------|
+| 06 | ComponentForm Gap Cleanup (COMP-01, COMP-02, COMP-05) | - [ ] Pending | `02-06-SUMMARY.md` |
+| 07 | Dashboard Implementation (JRNY-03, DASH-01–04) | - [ ] Pending | `02-07-SUMMARY.md` |
+
+Plans:
+- [ ] 02-06-PLAN.md — Add start_date, maturity_date, instrument_id, nominee_relationship to ComponentForm dialog
+- [ ] 02-07-PLAN.md — Backend aggregation endpoint + full Dashboard page with stat cards, journey cards, progress bars, nominee flag badges
+
+**Plans:** 2 plans
 
 **Goal:** The dashboard gives every contributor a clear picture of where each journey stands and what nominee paperwork still needs attention.
 
@@ -89,3 +111,5 @@
 ---
 *Roadmap created: 2026-05-01*
 *Last updated: 2026-05-02 after Phase 1 Plan 04 complete (React SPA shell: Tailwind v4, Shadcn/UI, AuthContext, React Router v7 with 3 redirect gates)*
+*Updated: 2026-05-02 — Plan 05 added (ContributorSetup, PinLogin, JourneySetup + Components UI implemented ad hoc; target_date added to journeys; PIN changed to 6-digit numeric)*
+*Updated: 2026-05-03 — Phase 2 plans created: 02-06 (ComponentForm gap cleanup) and 02-07 (Dashboard implementation)*
