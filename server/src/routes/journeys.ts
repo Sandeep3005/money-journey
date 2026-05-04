@@ -3,7 +3,7 @@ import { z } from 'zod';
 import db from '../db/index.js';
 import { requireAuth } from '../middleware/requireAuth.js';
 import { requireAdmin } from '../middleware/requireAdmin.js';
-import type { DbJourney, DashboardJourney } from '../types/db.js';
+import type { DbJourney, DashboardJourney, ReportComponent, ReportJourney } from '../types/db.js';
 
 const router = Router();
 
@@ -75,6 +75,52 @@ router.get('/dashboard', (req, res) => {
     journeys = db.prepare(SQL_CONTRIBUTOR).all(req.sessionUser!.id) as DashboardJourney[];
   }
   res.json(journeys);
+});
+
+// GET /api/journeys/report — full journey + component data for PDF export (all users)
+// CRITICAL: must appear before /:id to prevent path capture.
+router.get('/report', (req, res) => {
+  const SQL_JOURNEYS_ADMIN = `
+    SELECT j.id, j.name, j.journey_type, j.target_amount, j.target_date,
+           COALESCE(SUM(c.current_amount), 0) AS current_total
+    FROM journeys j
+    LEFT JOIN components c ON c.journey_id = j.id
+    GROUP BY j.id
+    ORDER BY j.name ASC
+  `;
+  const SQL_JOURNEYS_CONTRIBUTOR = `
+    SELECT j.id, j.name, j.journey_type, j.target_amount, j.target_date,
+           COALESCE(SUM(c.current_amount), 0) AS current_total
+    FROM journeys j
+    INNER JOIN journey_contributors jc ON jc.journey_id = j.id
+    LEFT JOIN components c ON c.journey_id = j.id
+    WHERE jc.contributor_id = ?
+    GROUP BY j.id
+    ORDER BY j.name ASC
+  `;
+  const SQL_COMPONENTS = `
+    SELECT c.instrument_name, c.instrument_type, c.current_amount,
+           c.instrument_id, c.start_date, c.maturity_date,
+           c.nominee_applicable, c.nominee_status, c.nominee_name, c.nominee_relationship,
+           contrib.name AS contributor_name
+    FROM components c
+    JOIN contributors contrib ON contrib.id = c.contributor_id
+    WHERE c.journey_id = ?
+    ORDER BY c.instrument_type ASC, c.instrument_name ASC
+  `;
+
+  const isAdmin = req.sessionUser!.role === 'admin';
+  const rawJourneys = isAdmin
+    ? db.prepare(SQL_JOURNEYS_ADMIN).all() as Omit<ReportJourney, 'components'>[]
+    : db.prepare(SQL_JOURNEYS_CONTRIBUTOR).all(req.sessionUser!.id) as Omit<ReportJourney, 'components'>[];
+
+  const getComponents = db.prepare(SQL_COMPONENTS);
+  const report: ReportJourney[] = rawJourneys.map(j => ({
+    ...j,
+    components: getComponents.all(j.id) as ReportComponent[],
+  }));
+
+  res.json(report);
 });
 
 // GET /api/journeys/:id — get single journey with contributors

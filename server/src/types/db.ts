@@ -51,6 +51,31 @@ export interface DashboardJourney extends DbJourney {
   contributors: string | null;
 }
 
+// ── Report types (GET /api/journeys/report) ───────────────────────────────────
+export interface ReportComponent {
+  instrument_name: string;
+  instrument_type: string;
+  current_amount: number;
+  instrument_id: string | null;
+  start_date: string | null;
+  maturity_date: string | null;
+  nominee_applicable: 0 | 1;
+  nominee_status: 'done' | 'not_done' | 'not_applicable';
+  nominee_name: string | null;
+  nominee_relationship: string | null;
+  contributor_name: string;
+}
+
+export interface ReportJourney {
+  id: number;
+  name: string;
+  journey_type: 'long' | 'short';
+  target_amount: number;
+  target_date: string | null;
+  current_total: number;
+  components: ReportComponent[];
+}
+
 // ── Journey Contributors ───────────────────────────────────────────────────────
 // Mirrors the `journey_contributors` join table (AUTH-07).
 // Both columns are foreign keys forming a composite primary key.

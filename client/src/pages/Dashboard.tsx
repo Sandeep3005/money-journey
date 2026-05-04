@@ -5,6 +5,8 @@ import { useAuth } from '../contexts/AuthContext';
 import { Progress } from '../components/ui/progress';
 import { Button } from '../components/ui/button';
 import { apiFetch } from '../lib/api';
+import { generateReport } from '../lib/generateReport';
+import type { ReportJourney } from '../lib/generateReport';
 
 interface DashboardJourney {
   id: number;
@@ -37,6 +39,11 @@ function getInitials(name: string): string {
 export default function Dashboard() {
   const { user, isAdmin } = useAuth();
   const navigate = useNavigate();
+
+  const handleDownloadReport = async () => {
+    const data = await apiFetch<ReportJourney[]>('/journeys/report');
+    generateReport(data, user?.name ?? 'User');
+  };
 
   const { data: journeys = [], isLoading } = useQuery<DashboardJourney[]>({
     queryKey: ['dashboard'],
@@ -78,9 +85,9 @@ export default function Dashboard() {
         {/* Nav links */}
         <nav className="flex items-center">
           {[
-            { label: 'Dashboard', active: true, onClick: () => {} },
+            { label: 'Dashboard', active: true, onClick: () => { } },
             { label: 'Journeys', active: false, onClick: () => navigate('/setup') },
-            { label: 'Reports', active: false, onClick: () => {} },
+            { label: 'Reports', active: false, onClick: () => { } },
           ].map(link => (
             <button
               key={link.label}
@@ -141,11 +148,9 @@ export default function Dashboard() {
               {journeys.length} {journeys.length === 1 ? 'journey' : 'journeys'} · Last updated today
             </p>
           </div>
-          {isAdmin && (
-            <Button onClick={() => navigate('/setup')} style={{ background: '#1a4189' }}>
-              + Add journey
-            </Button>
-          )}
+          <Button onClick={handleDownloadReport} style={{ background: '#1a4189' }}>
+            Get PDF Report
+          </Button>
         </div>
 
         {isLoading ? (
