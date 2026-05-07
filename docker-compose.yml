@@ -10,7 +10,7 @@ services:
     volumes:
       - ./data:/app/data
     environment:
-      - DB_PATH=/app/data/money-journey.db
+      - DB_PATH=/app/data/money-journey-v2.db
       - NODE_ENV=production
       - PORT=3000
     restart: unless-stopped

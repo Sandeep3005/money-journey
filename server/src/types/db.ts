@@ -126,6 +126,93 @@ export interface SessionUser {
   role: 'admin' | 'contributor';
 }
 
+// ── Income ────────────────────────────────────────────────────────────────────
+// Mirrors the `income` table — one row per contributor, constant monthly figures.
+export interface DbIncome {
+  id: number;
+  contributor_id: number;
+  net_take_home: number;
+  income_tax_tds: number;
+  pf_contribution: number;
+  barclays_stock_amount: number;
+  created_at: string;
+  updated_at: string;
+}
+
+// ── Loans ─────────────────────────────────────────────────────────────────────
+// Mirrors the `loans` table — household debts, one row per loan.
+export interface DbLoan {
+  id: number;
+  name: string;
+  loan_type: 'home_loan' | 'personal_loan' | 'car_loan' | 'education_loan' | 'gold_loan' | 'other';
+  lender: string | null;
+  principal_amount: number;
+  outstanding_amount: number;
+  emi_amount: number;
+  start_date: string | null;
+  end_date: string | null;
+  contributor_id: number;
+  created_at: string;
+  updated_at: string;
+}
+
+// ── Wishes ────────────────────────────────────────────────────────────────────
+// Mirrors the `wishes` table — save-to-spend goals, not investments.
+export interface DbWish {
+  id: number;
+  name: string;
+  target_amount: number;
+  monthly_saving: number;
+  current_amount: number;
+  target_date: string | null;
+  sort_order: number;
+  created_at: string;
+  updated_at: string;
+}
+
+// ── Emergency Fund ────────────────────────────────────────────────────────────
+// Mirrors the `emergency_fund` table — household singleton (id always 1).
+export interface DbEmergencyFund {
+  id: 1;
+  target_months: number;
+  monthly_expenses: number;
+  target_amount: number;
+  current_amount: number;
+  updated_at: string;
+}
+
+// ── Life Insurance ────────────────────────────────────────────────────────────
+// Mirrors the `life_insurance` table — per contributor, one row per policy.
+export interface DbLifeInsurance {
+  id: number;
+  contributor_id: number;
+  policy_name: string;
+  insurer: string | null;
+  sum_assured: number;
+  annual_premium: number;
+  premium_frequency: 'monthly' | 'quarterly' | 'half_yearly' | 'annually';
+  start_date: string | null;
+  maturity_date: string | null;
+  nominee_name: string | null;
+  nominee_relationship: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+// ── Health Insurance ──────────────────────────────────────────────────────────
+// Mirrors the `health_insurance` table — household singleton (id always 1).
+// members_json is a JSON-serialised string[] stored as TEXT.
+export interface DbHealthInsurance {
+  id: 1;
+  policy_name: string | null;
+  insurer: string | null;
+  sum_assured: number;
+  annual_premium: number;
+  renewal_date: string | null;
+  members_json: string;
+  updated_at: string;
+}
+
 // ── Express Request Augmentation ──────────────────────────────────────────────
 // Extends the Express Request type to carry `sessionUser` after requireAuth runs.
 // Route handlers can access `req.sessionUser` with full type safety (Plan 03).

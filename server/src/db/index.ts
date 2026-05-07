@@ -4,8 +4,8 @@
  * Architecture (D-04, D-05):
  *   - Single SQLite .db file managed by better-sqlite3 (native binding, synchronous API)
  *   - Node.js module caching guarantees one instance per process (singleton pattern)
- *   - DB_PATH from environment variable (D-03): Docker sets DB_PATH=/app/data/money-journey.db
- *     via docker-compose.yml; local dev defaults to ./data/money-journey.db
+ *   - DB_PATH from environment variable (D-03): Docker sets DB_PATH=/app/data/money-journey-v2.db
+ *     via docker-compose.yml; local dev defaults to ./data/money-journey-v2.db
  *
  * Pragmas applied on connection (D-05 data integrity):
  *   - WAL mode: concurrent read safety — readers do not block writers (P-08)
@@ -16,7 +16,7 @@ import path from 'path';
 import fs from 'fs';
 
 // D-03: DB_PATH resolved from environment or default local path
-const DB_PATH = process.env.DB_PATH ?? path.join(process.cwd(), 'data', 'money-journey.db');
+const DB_PATH = process.env.DB_PATH ?? path.join(process.cwd(), 'data', 'money-journey-v2.db');
 
 // Ensure the data directory exists — important for local dev without Docker volume
 // Docker volume mount creates the directory; local dev may not have ./data/ yet

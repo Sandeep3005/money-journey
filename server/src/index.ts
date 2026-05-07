@@ -18,6 +18,13 @@ import authRouter from './routes/auth.js';
 import contributorsRouter from './routes/contributors.js';
 import journeysRouter from './routes/journeys.js';
 import componentsRouter from './routes/components.js';
+import incomeRouter from './routes/income.js';
+import loansRouter from './routes/loans.js';
+import wishesRouter from './routes/wishes.js';
+import emergencyFundRouter from './routes/emergency-fund.js';
+import lifeInsuranceRouter from './routes/life-insurance.js';
+import healthInsuranceRouter from './routes/health-insurance.js';
+import dashboardRouter from './routes/dashboard.js';
 
 const app = express();
 const PORT = process.env.PORT ?? 3000;
@@ -49,6 +56,13 @@ app.use('/api/auth', authRouter);
 app.use('/api/contributors', contributorsRouter);
 app.use('/api/journeys', journeysRouter);
 app.use('/api/components', componentsRouter);
+app.use('/api/income', incomeRouter);
+app.use('/api/loans', loansRouter);
+app.use('/api/wishes', wishesRouter);
+app.use('/api/emergency-fund', emergencyFundRouter);
+app.use('/api/life-insurance', lifeInsuranceRouter);
+app.use('/api/health-insurance', healthInsuranceRouter);
+app.use('/api/dashboard', dashboardRouter);
 
 // ── Serve React SPA ───────────────────────────────────────────────────────────
 // Static files from ./public (Express serves Vite build output, D-09)
