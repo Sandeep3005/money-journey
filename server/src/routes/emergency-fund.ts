@@ -8,26 +8,26 @@ import type { DbEmergencyFund } from '../types/db.js';
 const router = Router();
 router.use(requireAuth);
 
-const EmergencyFundSchema = z.object({
+const EFTargetSchema = z.object({
   target_months: z.number().int().positive(),
   monthly_expenses: z.number().min(0),
-  current_amount: z.number().min(0),
 });
 
-// GET /api/emergency-fund — singleton, readable by all authenticated users
+// GET /api/emergency-fund — returns target config + current_amount computed from ef_components
 router.get('/', (_req, res) => {
   const row = db.prepare('SELECT * FROM emergency_fund WHERE id = 1').get() as DbEmergencyFund;
-  res.json(row);
+  const computed = db.prepare('SELECT COALESCE(SUM(current_amount), 0) AS total FROM ef_components').get() as { total: number };
+  res.json({ ...row, current_amount: computed.total });
 });
 
-// PUT /api/emergency-fund — admin only; target_amount computed from target_months × monthly_expenses
+// PUT /api/emergency-fund — admin only; updates target config only
 router.put('/', requireAdmin, (req, res) => {
-  const parseResult = EmergencyFundSchema.safeParse(req.body);
+  const parseResult = EFTargetSchema.safeParse(req.body);
   if (!parseResult.success) {
     res.status(400).json({ error: 'Invalid input', details: parseResult.error.issues });
     return;
   }
-  const { target_months, monthly_expenses, current_amount } = parseResult.data;
+  const { target_months, monthly_expenses } = parseResult.data;
   const target_amount = target_months * monthly_expenses;
 
   db.prepare(`
@@ -35,13 +35,13 @@ router.put('/', requireAdmin, (req, res) => {
       target_months    = ?,
       monthly_expenses = ?,
       target_amount    = ?,
-      current_amount   = ?,
       updated_at       = datetime('now')
     WHERE id = 1
-  `).run(target_months, monthly_expenses, target_amount, current_amount);
+  `).run(target_months, monthly_expenses, target_amount);
 
   const updated = db.prepare('SELECT * FROM emergency_fund WHERE id = 1').get() as DbEmergencyFund;
-  res.json(updated);
+  const computed = db.prepare('SELECT COALESCE(SUM(current_amount), 0) AS total FROM ef_components').get() as { total: number };
+  res.json({ ...updated, current_amount: computed.total });
 });
 
 export default router;

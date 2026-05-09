@@ -53,12 +53,13 @@ router.get('/', (req, res) => {
   };
 
   // ── Loans ────────────────────────────────────────────────────────────────────
-  const { total_outstanding, total_emi } = db.prepare(`
+  const { total_outstanding, total_emi, loan_count } = db.prepare(`
     SELECT
       COALESCE(SUM(outstanding_amount), 0) AS total_outstanding,
-      COALESCE(SUM(emi_amount), 0)         AS total_emi
+      COALESCE(SUM(emi_amount), 0)         AS total_emi,
+      COUNT(*)                              AS loan_count
     FROM loans
-  `).get() as { total_outstanding: number; total_emi: number };
+  `).get() as { total_outstanding: number; total_emi: number; loan_count: number };
 
   // ── Net worth = investments + emergency fund − loan liabilities ──────────────
   const net_worth = totalInvestments + ef.current_amount - total_outstanding;
@@ -145,6 +146,8 @@ router.get('/', (req, res) => {
     total_income,
     total_emi,
     total_wish_savings,
+    total_outstanding,
+    loan_count,
     wishes_on_track,
     wishes_total: wishes.length,
     section_health: {

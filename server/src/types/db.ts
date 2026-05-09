@@ -149,9 +149,40 @@ export interface DbLoan {
   principal_amount: number;
   outstanding_amount: number;
   emi_amount: number;
+  interest_rate: number | null;
   start_date: string | null;
   end_date: string | null;
   contributor_id: number;
+  created_at: string;
+  updated_at: string;
+}
+
+// ── EF Components ─────────────────────────────────────────────────────────────
+// Mirrors the `ef_components` table — per-instrument emergency fund holdings.
+export interface DbEFComponent {
+  id: number;
+  contributor_id: number;
+  instrument_type: 'savings_account' | 'fd' | 'liquid_mf' | 'other';
+  current_amount: number;
+  maturity_date: string | null;
+  nominee_applicable: 0 | 1;
+  nominee_name: string | null;
+  nominee_relationship: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+// ── Health Insurance Policies ─────────────────────────────────────────────────
+// Mirrors the `health_insurance_policies` table — multi-policy, per contributor.
+export interface DbHealthPolicy {
+  id: number;
+  contributor_id: number;
+  policy_name: string | null;
+  insurer: string | null;
+  sum_assured: number;
+  annual_premium: number;
+  renewal_date: string | null;
+  members_json: string;
   created_at: string;
   updated_at: string;
 }
@@ -165,6 +196,8 @@ export interface DbWish {
   monthly_saving: number;
   current_amount: number;
   target_date: string | null;
+  interest_rate: number | null;
+  monthly_debit_date: number | null;
   sort_order: number;
   created_at: string;
   updated_at: string;

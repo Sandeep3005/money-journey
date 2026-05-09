@@ -21,11 +21,31 @@
  */
 import { createBrowserRouter, redirect, Outlet } from 'react-router-dom';
 import { authStore } from '../store/authStore';
+import NavBar from '../components/NavBar';
 import ContributorSetup from '../pages/ContributorSetup';
 import PinLogin from '../pages/PinLogin';
-import JourneySetup from '../pages/JourneySetup';
 import Dashboard from '../pages/Dashboard';
+import Income from '../pages/Income';
+import Liabilities from '../pages/Liabilities';
+import Wishes from '../pages/Wishes';
+import Investments from '../pages/Investments';
 import NotFound from '../pages/NotFound';
+
+/** Placeholder rendered for sections not yet implemented */
+function ComingSoon({ title }: { title: string }) {
+  return (
+    <div className="min-h-[60vh] flex items-center justify-center">
+      <div className="text-center">
+        <p style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }} className="text-2xl font-semibold text-[#1B3A5C]">
+          {title}
+        </p>
+        <p style={{ fontFamily: "'Inter', sans-serif" }} className="text-[#43474e] mt-2 text-base">
+          Coming soon
+        </p>
+      </div>
+    </div>
+  );
+}
 
 /** Setup status response from GET /api/setup/status */
 interface SetupStatus {
@@ -43,9 +63,14 @@ async function getSetupStatus(): Promise<SetupStatus> {
   return res.json() as Promise<SetupStatus>;
 }
 
-/** Root layout — wraps all authenticated pages (replaced with nav layout in Plan 06) */
+/** Root layout — wraps all authenticated pages with the v2 sticky nav bar */
 function AppLayout() {
-  return <Outlet />;
+  return (
+    <>
+      <NavBar />
+      <Outlet />
+    </>
+  );
 }
 
 export const router = createBrowserRouter([
@@ -57,7 +82,7 @@ export const router = createBrowserRouter([
       const { setupComplete } = await getSetupStatus();
       if (!setupComplete) return redirect('/setup');
       if (!authStore.isLoggedIn()) return redirect('/login');
-      return redirect('/journeys');
+      return redirect('/dashboard');
     },
     element: <AppLayout />,
   },
@@ -84,7 +109,7 @@ export const router = createBrowserRouter([
       // Must complete setup before logging in
       if (!setupComplete) return redirect('/setup');
       // Already logged in — skip login screen
-      if (authStore.isLoggedIn()) return redirect('/journeys');
+      if (authStore.isLoggedIn()) return redirect('/investments');
       return null;
     },
     element: <PinLogin />,
@@ -103,29 +128,18 @@ export const router = createBrowserRouter([
     },
     element: <AppLayout />,
     children: [
-      // ── Journey Setup / Management (WIZ-04, JRNY-01) ───────────────────
-      // Accessible to all authenticated users; role enforcement is inside the component (D-22)
-      {
-        path: 'journeys',
-        element: <JourneySetup />,
-      },
-      {
-        path: 'journeys/:id',
-        element: <JourneySetup />,
-      },
-
-      // ── Dashboard (Gate 3) ──────────────────────────────────────────────
-      // D-21: dashboard locked until at least one journey saved
+      // ── Dashboard ──────────────────────────────────────────────────────
       {
         path: 'dashboard',
-        loader: async () => {
-          const { hasJourneys } = await getSetupStatus();
-          // No journeys yet — stay on journey setup screen
-          if (!hasJourneys) return redirect('/journeys');
-          return null;
-        },
         element: <Dashboard />,
       },
+
+      // ── v2 sections (implemented screen by screen) ───────────────────────
+      { path: 'income', element: <Income /> },
+      { path: 'liabilities', element: <Liabilities /> },
+      { path: 'wishes', element: <Wishes /> },
+      { path: 'investments', element: <Investments /> },
+      { path: 'plan', element: <ComingSoon title="Plan" /> },
     ],
   },
 

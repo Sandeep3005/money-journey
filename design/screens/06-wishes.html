@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Wishes - Money Journey v2</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700&amp;family=Inter:wght@400;500;600&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    "colors": {
+                        "on-tertiary-container": "#c49b5f",
+                        "surface-container-high": "#e6e8ea",
+                        "secondary-fixed-dim": "#b7c8e1",
+                        "on-background": "#191c1e",
+                        "secondary-container": "#d0e1fb",
+                        "inverse-primary": "#abc9f2",
+                        "surface-tint": "#436084",
+                        "surface-container-highest": "#e0e3e5",
+                        "on-error-container": "#93000a",
+                        "on-surface": "#191c1e",
+                        "background": "#f7f9fb",
+                        "surface-container": "#eceef0",
+                        "on-error": "#ffffff",
+                        "on-secondary": "#ffffff",
+                        "surface-container-lowest": "#ffffff",
+                        "on-secondary-fixed": "#0b1c30",
+                        "inverse-on-surface": "#eff1f3",
+                        "tertiary-fixed-dim": "#ecbf80",
+                        "on-tertiary": "#ffffff",
+                        "on-primary-container": "#87a4cc",
+                        "primary-fixed-dim": "#abc9f2",
+                        "on-tertiary-fixed": "#291800",
+                        "surface-bright": "#f7f9fb",
+                        "primary": "#002444",
+                        "on-secondary-fixed-variant": "#38485d",
+                        "tertiary": "#331f00",
+                        "on-primary-fixed": "#001c38",
+                        "secondary-fixed": "#d3e4fe",
+                        "surface-variant": "#e0e3e5",
+                        "primary-fixed": "#d2e4ff",
+                        "on-primary-fixed-variant": "#2b486b",
+                        "outline": "#73777f",
+                        "error": "#ba1a1a",
+                        "tertiary-fixed": "#ffddb1",
+                        "outline-variant": "#c3c6cf",
+                        "inverse-surface": "#2d3133",
+                        "error-container": "#ffdad6",
+                        "on-tertiary-fixed-variant": "#5f410c",
+                        "on-primary": "#ffffff",
+                        "surface-container-low": "#f2f4f6",
+                        "surface-dim": "#d8dadc",
+                        "on-surface-variant": "#43474e",
+                        "on-secondary-container": "#54647a",
+                        "tertiary-container": "#4f3300",
+                        "primary-container": "#1b3a5c",
+                        "secondary": "#505f76",
+                        "surface": "#f7f9fb",
+                        "status-green": "#16a34a",
+                        "status-amber": "#d97706"
+                    },
+                    "borderRadius": {
+                        "DEFAULT": "0.25rem",
+                        "lg": "0.5rem",
+                        "xl": "0.75rem",
+                        "full": "9999px"
+                    },
+                    "spacing": {
+                        "xs": "8px",
+                        "xl": "48px",
+                        "margin": "24px",
+                        "sm": "16px",
+                        "md": "24px",
+                        "base": "4px",
+                        "lg": "32px",
+                        "gutter": "20px"
+                    },
+                    "fontFamily": {
+                        "h3": ["Plus Jakarta Sans"],
+                        "data-mono": ["Inter"],
+                        "h2": ["Plus Jakarta Sans"],
+                        "body-sm": ["Inter"],
+                        "h1": ["Plus Jakarta Sans"],
+                        "body-md": ["Inter"],
+                        "body-lg": ["Inter"],
+                        "label-caps": ["Inter"]
+                    },
+                    "fontSize": {
+                        "h3": ["24px", { "lineHeight": "1.4", "fontWeight": "600" }],
+                        "data-mono": ["16px", { "lineHeight": "1", "fontWeight": "500" }],
+                        "h2": ["32px", { "lineHeight": "1.3", "fontWeight": "600" }],
+                        "body-sm": ["14px", { "lineHeight": "1.5", "fontWeight": "400" }],
+                        "h1": ["40px", { "lineHeight": "1.2", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+                        "body-md": ["16px", { "lineHeight": "1.6", "fontWeight": "400" }],
+                        "body-lg": ["18px", { "lineHeight": "1.6", "fontWeight": "400" }],
+                        "label-caps": ["12px", { "lineHeight": "1", "letterSpacing": "0.05em", "fontWeight": "600" }]
+                    }
+                }
+            }
+        }
+    </script>
+<style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .fill-icon {
+            font-variation-settings: 'FILL' 1;
+        }
+    </style>
+</head>
+<body class="bg-background text-on-background font-body-md antialiased selection:bg-primary-fixed selection:text-on-primary-fixed">
+<!-- TopNavBar (Shared Component) -->
+<nav class="bg-primary dark:bg-primary-container text-on-primary dark:text-on-primary-container font-body-md text-body-md docked full-width top-0 shadow-md dark:shadow-none shadow-[0_4px_12px_rgba(27,58,92,0.12)] sticky z-50">
+<div class="flex justify-between items-center w-full px-lg py-md max-w-[1200px] mx-auto">
+<div class="flex items-center gap-lg">
+<a class="font-h3 text-h3 font-bold text-on-primary tracking-tight" href="#">Money Journey v2</a>
+<div class="hidden md:flex items-center gap-md ml-xl">
+<a class="text-on-primary-container/80 dark:text-on-primary-fixed-variant hover:text-on-primary transition-colors hover:bg-primary-fixed/10 px-sm py-xs rounded-lg" href="#">Dashboard</a>
+<a class="text-on-primary-container/80 dark:text-on-primary-fixed-variant hover:text-on-primary transition-colors hover:bg-primary-fixed/10 px-sm py-xs rounded-lg" href="#">Income</a>
+<a class="text-on-primary-container/80 dark:text-on-primary-fixed-variant hover:text-on-primary transition-colors hover:bg-primary-fixed/10 px-sm py-xs rounded-lg" href="#">Liabilities</a>
+<a class="text-on-primary border-b-2 border-on-primary pb-1 font-bold hover:bg-primary-fixed/10 px-sm py-xs rounded-lg" href="#">Wishes</a>
+<a class="text-on-primary-container/80 dark:text-on-primary-fixed-variant hover:text-on-primary transition-colors hover:bg-primary-fixed/10 px-sm py-xs rounded-lg" href="#">Investments</a>
+<a class="text-on-primary-container/80 dark:text-on-primary-fixed-variant hover:text-on-primary transition-colors hover:bg-primary-fixed/10 px-sm py-xs rounded-lg" href="#">Plan</a>
+</div>
+</div>
+<div class="flex items-center gap-sm">
+<button class="p-xs text-on-primary-container/80 hover:text-on-primary transition-colors rounded-full hover:bg-primary-fixed/10">
+<span aria-hidden="true" class="material-symbols-outlined">account_circle</span>
+</button>
+<button class="p-xs text-on-primary-container/80 hover:text-on-primary transition-colors rounded-full hover:bg-primary-fixed/10 flex items-center gap-xs">
+<span aria-hidden="true" class="material-symbols-outlined">logout</span>
+<span class="hidden md:inline font-body-sm text-body-sm">Logout</span>
+</button>
+</div>
+</div>
+</nav>
+<!-- Main Canvas -->
+<main class="max-w-[1200px] mx-auto px-margin py-xl w-full">
+<!-- Header Section -->
+<header class="flex flex-col md:flex-row md:items-end justify-between gap-md mb-xl">
+<div>
+<h1 class="font-h1 text-h1 text-on-background mb-xs">Wishes</h1>
+<p class="font-body-lg text-body-lg text-on-surface-variant">What am I saving to buy?</p>
+</div>
+<button class="bg-primary-container text-on-primary hover:bg-primary transition-colors duration-200 px-md py-sm rounded-lg font-body-md text-body-md font-medium shadow-[0_4px_12px_rgba(27,58,92,0.12)] flex items-center gap-xs w-fit">
+<span aria-hidden="true" class="material-symbols-outlined">add</span>
+                Add Wish
+            </button>
+</header>
+<!-- Active Wishes Section -->
+<section class="mb-xl">
+<h2 class="font-h3 text-h3 text-on-background mb-md flex items-center gap-sm">
+                Active Wishes
+                <span class="font-body-sm text-body-sm text-on-surface-variant bg-surface-container py-xs px-sm rounded-full">3 of 5 on track</span>
+</h2>
+<div class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-gutter">
+<!-- Wish Card 1 -->
+<article class="bg-surface-container-lowest rounded-xl p-md shadow-[0_4px_12px_rgba(27,58,92,0.12)] border border-surface-container-high flex flex-col h-full hover:shadow-[0_8px_20px_rgba(27,58,92,0.15)] transition-shadow duration-200 relative overflow-hidden">
+<div class="absolute top-0 left-0 w-full h-1 bg-status-green"></div>
+<div class="flex justify-between items-start mb-md">
+<div>
+<h3 class="font-h3 text-h3 text-on-background mb-xs">New iPhone 16 Pro</h3>
+<div class="flex items-center gap-xs text-on-surface-variant font-body-sm text-body-sm">
+<span aria-hidden="true" class="material-symbols-outlined text-[16px]">person</span>
+                                Owner: Sandeep
+                            </div>
+</div>
+<span class="bg-status-green/10 text-status-green font-label-caps text-label-caps px-sm py-xs rounded-full flex items-center gap-xs">
+<span aria-hidden="true" class="material-symbols-outlined text-[14px]">check_circle</span>
+                            On Track
+                        </span>
+</div>
+<div class="grid grid-cols-2 gap-sm mb-md flex-grow">
+<div>
+<p class="font-body-sm text-body-sm text-outline mb-base">Target Amount</p>
+<p class="font-data-mono text-data-mono text-on-background">₹1,20,000</p>
+</div>
+<div>
+<p class="font-body-sm text-body-sm text-outline mb-base">Currently Saved</p>
+<p class="font-data-mono text-data-mono text-status-green">₹96,000</p>
+</div>
+<div>
+<p class="font-body-sm text-body-sm text-outline mb-base">Monthly Contrib.</p>
+<p class="font-data-mono text-data-mono text-on-surface-variant">₹12,000</p>
+</div>
+<div>
+<p class="font-body-sm text-body-sm text-outline mb-base">Target Date</p>
+<p class="font-body-md text-body-md text-on-background font-medium">Aug 2025</p>
+</div>
+</div>
+<div class="mt-auto pt-md border-t border-outline-variant">
+<div class="flex justify-between font-label-caps text-label-caps text-on-surface-variant mb-xs">
+<span>Progress</span>
+<span>80%</span>
+</div>
+<div class="w-full bg-surface-container-high h-[8px] rounded-full overflow-hidden">
+<div class="bg-status-green h-full rounded-full" style="width: 80%;"></div>
+</div>
+</div>
+</article>
+<!-- Wish Card 2 -->
+<article class="bg-surface-container-lowest rounded-xl p-md shadow-[0_4px_12px_rgba(27,58,92,0.12)] border border-surface-container-high flex flex-col h-full hover:shadow-[0_8px_20px_rgba(27,58,92,0.15)] transition-shadow duration-200 relative overflow-hidden">
+<div class="absolute top-0 left-0 w-full h-1 bg-status-amber"></div>
+<div class="flex justify-between items-start mb-md">
+<div>
+<h3 class="font-h3 text-h3 text-on-background mb-xs">Family Trip to Europe</h3>
+<div class="flex items-center gap-xs text-on-surface-variant font-body-sm text-body-sm">
+<span aria-hidden="true" class="material-symbols-outlined text-[16px]">group</span>
+                                Owner: Household
+                            </div>
+</div>
+<span class="bg-status-amber/10 text-status-amber font-label-caps text-label-caps px-sm py-xs rounded-full flex items-center gap-xs">
+<span aria-hidden="true" class="material-symbols-outlined text-[14px]">warning</span>
+                            Behind
+                        </span>
+</div>
+<div class="grid grid-cols-2 gap-sm mb-md flex-grow">
+<div>
+<p class="font-body-sm text-body-sm text-outline mb-base">Target Amount</p>
+<p class="font-data-mono text-data-mono text-on-background">₹3,50,000</p>
+</div>
+<div>
+<p class="font-body-sm text-body-sm text-outline mb-base">Currently Saved</p>
+<p class="font-data-mono text-data-mono text-on-background">₹85,000</p>
+</div>
+<div>
+<p class="font-body-sm text-body-sm text-outline mb-base">Monthly Contrib.</p>
+<p class="font-data-mono text-data-mono text-on-surface-variant">₹15,000</p>
+</div>
+<div>
+<p class="font-body-sm text-body-sm text-outline mb-base">Target Date</p>
+<p class="font-body-md text-body-md text-on-background font-medium">Dec 2025</p>
+</div>
+</div>
+<div class="bg-error-container/20 p-sm rounded-lg mb-md flex items-start gap-xs">
+<span aria-hidden="true" class="material-symbols-outlined text-status-amber text-[18px] mt-[2px]">info</span>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Need <span class="font-medium">₹22,000/mo</span> to stay on track</p>
+</div>
+<div class="mt-auto pt-md border-t border-outline-variant">
+<div class="flex justify-between font-label-caps text-label-caps text-on-surface-variant mb-xs">
+<span>Progress</span>
+<span>24%</span>
+</div>
+<div class="w-full bg-surface-container-high h-[8px] rounded-full overflow-hidden">
+<div class="bg-status-amber h-full rounded-full" style="width: 24%;"></div>
+</div>
+</div>
+</article>
+<!-- Wish Card 3 -->
+<article class="bg-surface-container-lowest rounded-xl p-md shadow-[0_4px_12px_rgba(27,58,92,0.12)] border border-surface-container-high flex flex-col h-full hover:shadow-[0_8px_20px_rgba(27,58,92,0.15)] transition-shadow duration-200 relative overflow-hidden">
+<div class="absolute top-0 left-0 w-full h-1 bg-status-green"></div>
+<div class="flex justify-between items-start mb-md">
+<div>
+<h3 class="font-h3 text-h3 text-on-background mb-xs">New TV (OLED 65")</h3>
+<div class="flex items-center gap-xs text-on-surface-variant font-body-sm text-body-sm">
+<span aria-hidden="true" class="material-symbols-outlined text-[16px]">group</span>
+                                Owner: Household
+                            </div>
+</div>
+<span class="bg-status-green/10 text-status-green font-label-caps text-label-caps px-sm py-xs rounded-full flex items-center gap-xs">
+<span aria-hidden="true" class="material-symbols-outlined text-[14px]">check_circle</span>
+                            On Track
+                        </span>
+</div>
+<div class="grid grid-cols-2 gap-sm mb-md flex-grow">
+<div>
+<p class="font-body-sm text-body-sm text-outline mb-base">Target Amount</p>
+<p class="font-data-mono text-data-mono text-on-background">₹1,80,000</p>
+</div>
+<div>
+<p class="font-body-sm text-body-sm text-outline mb-base">Currently Saved</p>
+<p class="font-data-mono text-data-mono text-status-green">₹1,62,000</p>
+</div>
+<div>
+<p class="font-body-sm text-body-sm text-outline mb-base">Monthly Contrib.</p>
+<p class="font-data-mono text-data-mono text-on-surface-variant">₹18,000</p>
+</div>
+<div>
+<p class="font-body-sm text-body-sm text-outline mb-base">Target Date</p>
+<p class="font-body-md text-body-md text-on-background font-medium">Jun 2025</p>
+</div>
+</div>
+<div class="mt-auto pt-md border-t border-outline-variant">
+<div class="flex justify-between font-label-caps text-label-caps text-on-surface-variant mb-xs">
+<span>Progress</span>
+<span>90%</span>
+</div>
+<div class="w-full bg-surface-container-high h-[8px] rounded-full overflow-hidden">
+<div class="bg-status-green h-full rounded-full" style="width: 90%;"></div>
+</div>
+</div>
+</article>
+</div>
+</section>
+<!-- Archived Wishes Section (Collapsed) -->
+<section class="mt-xl border-t border-outline-variant pt-lg">
+<button class="w-full flex items-center justify-between p-md bg-surface-container-low hover:bg-surface-container transition-colors rounded-xl border border-outline-variant border-dashed">
+<div class="flex items-center gap-sm">
+<span aria-hidden="true" class="material-symbols-outlined text-outline">inventory_2</span>
+<h2 class="font-h3 text-h3 text-on-surface-variant">Archived Wishes <span class="font-body-md text-body-md ml-xs font-normal">(2)</span></h2>
+</div>
+<span aria-hidden="true" class="material-symbols-outlined text-outline">expand_more</span>
+</button>
+</section>
+</main>
+<!-- Footer (Shared Component) -->
+<footer class="bg-surface-container-low dark:bg-surface-dim text-on-surface dark:text-on-surface-variant font-body-sm text-body-sm full-width border-t border-outline-variant mt-xl">
+<div class="w-full px-lg py-xl flex flex-col md:flex-row justify-between items-center max-w-[1200px] mx-auto gap-md md:gap-0">
+<div class="font-label-caps text-label-caps text-primary dark:text-primary-fixed mb-md md:mb-0">
+                © 2024 Money Journey v2. All rights reserved.
+            </div>
+<div class="flex flex-wrap justify-center gap-md">
+<a class="text-outline hover:text-primary transition-colors duration-150 hover:underline" href="#">Privacy Policy</a>
+<a class="text-outline hover:text-primary transition-colors duration-150 hover:underline" href="#">Terms of Service</a>
+<a class="text-outline hover:text-primary transition-colors duration-150 hover:underline" href="#">Support</a>
+<a class="text-outline hover:text-primary transition-colors duration-150 hover:underline" href="#">Security</a>
+</div>
+</div>
+</footer>
+</body></html>

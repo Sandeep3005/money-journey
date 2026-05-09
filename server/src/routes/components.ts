@@ -54,14 +54,27 @@ router.get('/', (req, res) => {
   res.json(components);
 });
 
-// POST /api/components — admin only (during journey creation)
-router.post('/', requireAdmin, (req, res) => {
+// POST /api/components — admin or self (contributor can only create for themselves within their journeys)
+router.post('/', (req, res) => {
   const parseResult = ComponentSchema.safeParse(req.body);
   if (!parseResult.success) {
     res.status(400).json({ error: 'Invalid input', details: parseResult.error.issues });
     return;
   }
   const data = parseResult.data;
+  if (req.sessionUser!.role !== 'admin') {
+    if (data.contributor_id !== req.sessionUser!.id) {
+      res.status(403).json({ error: 'You can only create components for yourself' });
+      return;
+    }
+    const membership = db.prepare(
+      'SELECT 1 FROM journey_contributors WHERE journey_id = ? AND contributor_id = ?'
+    ).get(data.journey_id, req.sessionUser!.id);
+    if (!membership) {
+      res.status(403).json({ error: 'You are not a contributor of this journey' });
+      return;
+    }
+  }
   const result = db.prepare(`
     INSERT INTO components
       (journey_id, contributor_id, instrument_name, instrument_type, instrument_id,
@@ -124,11 +137,15 @@ router.patch('/:id', (req, res) => {
   res.json(updated);
 });
 
-// DELETE /api/components/:id — admin only
-router.delete('/:id', requireAdmin, (req, res) => {
-  const component = db.prepare('SELECT id FROM components WHERE id = ?').get(req.params.id);
+// DELETE /api/components/:id — admin or component owner
+router.delete('/:id', (req, res) => {
+  const component = db.prepare('SELECT * FROM components WHERE id = ?').get(req.params.id) as DbComponent | undefined;
   if (!component) {
     res.status(404).json({ error: 'Component not found' });
+    return;
+  }
+  if (req.sessionUser!.role !== 'admin' && component.contributor_id !== req.sessionUser!.id) {
+    res.status(403).json({ error: 'You can only delete components you own' });
     return;
   }
   db.prepare('DELETE FROM components WHERE id = ?').run(req.params.id);

@@ -14,6 +14,8 @@ const WishSchema = z.object({
   monthly_saving: z.number().min(0),
   current_amount: z.number().min(0),
   target_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  interest_rate: z.number().min(0).max(100).optional(),
+  monthly_debit_date: z.number().int().min(1).max(31).optional(),
   sort_order: z.number().int().min(0).optional(),
 });
 
@@ -70,11 +72,12 @@ router.post('/', (req, res) => {
   const sort_order = data.sort_order ?? maxRow.m + 1;
 
   const result = db.prepare(`
-    INSERT INTO wishes (name, target_amount, monthly_saving, current_amount, target_date, sort_order)
-    VALUES (?, ?, ?, ?, ?, ?)
+    INSERT INTO wishes (name, target_amount, monthly_saving, current_amount, target_date, interest_rate, monthly_debit_date, sort_order)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
   `).run(
     data.name, data.target_amount, data.monthly_saving,
-    data.current_amount, data.target_date ?? null, sort_order
+    data.current_amount, data.target_date ?? null,
+    data.interest_rate ?? null, data.monthly_debit_date ?? null, sort_order
   );
   const newWish = db.prepare('SELECT * FROM wishes WHERE id = ?').get(result.lastInsertRowid) as DbWish;
   res.status(201).json(newWish);
@@ -96,17 +99,20 @@ router.patch('/:id', (req, res) => {
   const data = parseResult.data;
   db.prepare(`
     UPDATE wishes SET
-      name           = COALESCE(?, name),
-      target_amount  = COALESCE(?, target_amount),
-      monthly_saving = COALESCE(?, monthly_saving),
-      current_amount = COALESCE(?, current_amount),
-      target_date    = COALESCE(?, target_date),
-      sort_order     = COALESCE(?, sort_order),
-      updated_at     = datetime('now')
+      name               = COALESCE(?, name),
+      target_amount      = COALESCE(?, target_amount),
+      monthly_saving     = COALESCE(?, monthly_saving),
+      current_amount     = COALESCE(?, current_amount),
+      target_date        = COALESCE(?, target_date),
+      interest_rate      = COALESCE(?, interest_rate),
+      monthly_debit_date = COALESCE(?, monthly_debit_date),
+      sort_order         = COALESCE(?, sort_order),
+      updated_at         = datetime('now')
     WHERE id = ?
   `).run(
     data.name ?? null, data.target_amount ?? null, data.monthly_saving ?? null,
-    data.current_amount ?? null, data.target_date ?? null, data.sort_order ?? null,
+    data.current_amount ?? null, data.target_date ?? null,
+    data.interest_rate ?? null, data.monthly_debit_date ?? null, data.sort_order ?? null,
     wish.id
   );
   const updated = db.prepare('SELECT * FROM wishes WHERE id = ?').get(wish.id) as DbWish;

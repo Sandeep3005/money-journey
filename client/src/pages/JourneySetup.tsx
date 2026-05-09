@@ -6,8 +6,7 @@ import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '../components/ui/dialog';
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from '../components/ui/accordion';
-import { Plus, Trash2, CheckCircle2, Circle, Target, Lock, Pencil } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { Plus, Trash2, CheckCircle2, Circle, Target, Pencil } from 'lucide-react';
 import { apiFetch } from '../lib/api';
 
 interface Journey {
@@ -45,8 +44,6 @@ const DEFAULT_INSTRUMENT_TYPES = ['Mutual Fund', 'Fixed Deposit', 'Stocks'];
 export default function JourneySetup() {
   const { user, isAdmin } = useAuth();
   const queryClient = useQueryClient();
-  const navigate = useNavigate();
-
   const [selectedJourneyId, setSelectedJourneyId] = useState<number | 'new' | null>(null);
 
   // Journey form state
@@ -249,23 +246,6 @@ export default function JourneySetup() {
 
   return (
     <div className="min-h-screen flex flex-col bg-muted/20">
-      {/* Top Banner */}
-      <div className="bg-amber-50 border-b border-amber-200 px-8 py-3 flex items-center justify-between sticky top-0 z-10">
-        <div className="flex items-center gap-2 text-amber-800 text-sm">
-          <Lock className="h-4 w-4" />
-          {journeys.length === 0 ? (
-            <span><strong>Dashboard is locked.</strong> Add at least one journey to unlock it.</span>
-          ) : (
-            <span><strong>Dashboard unlocked.</strong> You can view your progress now.</span>
-          )}
-        </div>
-        {journeys.length > 0 && (
-          <Button size="sm" variant="outline" className="bg-amber-800 text-white hover:bg-amber-900 border-none" onClick={() => navigate('/dashboard')}>
-            Go to Dashboard
-          </Button>
-        )}
-      </div>
-
       <div className="flex flex-1 overflow-hidden">
         {/* Sidebar */}
         <div className="w-64 bg-background border-r border-border flex flex-col">

@@ -14,8 +14,8 @@ const LoanSchema = z.object({
   principal_amount: z.number().min(0),
   outstanding_amount: z.number().min(0),
   emi_amount: z.number().min(0),
-  start_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
-  end_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
+  interest_rate: z.number().min(0).max(100).optional(),
+  months_remaining: z.number().int().min(0).optional(),
   contributor_id: z.number().int().positive(),
 });
 
@@ -60,12 +60,12 @@ router.post('/', (req, res) => {
   const result = db.prepare(`
     INSERT INTO loans
       (name, loan_type, lender, principal_amount, outstanding_amount, emi_amount,
-       start_date, end_date, contributor_id)
+       interest_rate, months_remaining, contributor_id)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
   `).run(
     data.name, data.loan_type, data.lender ?? null,
     data.principal_amount, data.outstanding_amount, data.emi_amount,
-    data.start_date ?? null, data.end_date ?? null, data.contributor_id
+    data.interest_rate ?? null, data.months_remaining ?? null, data.contributor_id
   );
   const newLoan = db.prepare('SELECT * FROM loans WHERE id = ?').get(result.lastInsertRowid) as DbLoan;
   res.status(201).json(newLoan);
@@ -97,14 +97,14 @@ router.patch('/:id', (req, res) => {
       principal_amount   = COALESCE(?, principal_amount),
       outstanding_amount = COALESCE(?, outstanding_amount),
       emi_amount         = COALESCE(?, emi_amount),
-      start_date         = COALESCE(?, start_date),
-      end_date           = COALESCE(?, end_date),
+      interest_rate      = COALESCE(?, interest_rate),
+      months_remaining   = COALESCE(?, months_remaining),
       updated_at         = datetime('now')
     WHERE id = ?
   `).run(
     data.name ?? null, data.loan_type ?? null, data.lender ?? null,
     data.principal_amount ?? null, data.outstanding_amount ?? null, data.emi_amount ?? null,
-    data.start_date ?? null, data.end_date ?? null,
+    data.interest_rate ?? null, data.months_remaining ?? null,
     loan.id
   );
   const updated = db.prepare('SELECT * FROM loans WHERE id = ?').get(loan.id) as DbLoan;

@@ -64,62 +64,20 @@ router.put('/:contributorId', (req, res) => {
   }
   const { net_take_home, income_tax_tds, pf_contribution, barclays_stock_amount } = parseResult.data;
 
-  db.transaction(() => {
-    db.prepare(`
-      INSERT INTO income (contributor_id, net_take_home, income_tax_tds, pf_contribution, barclays_stock_amount)
-      VALUES (?, ?, ?, ?, ?)
-      ON CONFLICT(contributor_id) DO UPDATE SET
-        net_take_home         = excluded.net_take_home,
-        income_tax_tds        = excluded.income_tax_tds,
-        pf_contribution       = excluded.pf_contribution,
-        barclays_stock_amount = excluded.barclays_stock_amount,
-        updated_at            = datetime('now')
-    `).run(cid, net_take_home, income_tax_tds, pf_contribution, barclays_stock_amount);
-
-    // Auto-link: non-zero PF → ensure a "Provident Fund" journey + component exists for this contributor
-    if (pf_contribution > 0) {
-      ensureAutoLinkedComponent(cid, 'Provident Fund', 'PF');
-    }
-    // Auto-link: non-zero Barclays stock → ensure an "Employee Stock" journey + component exists
-    if (barclays_stock_amount > 0) {
-      ensureAutoLinkedComponent(cid, 'Employee Stock', 'Stock');
-    }
-  })();
+  db.prepare(`
+    INSERT INTO income (contributor_id, net_take_home, income_tax_tds, pf_contribution, barclays_stock_amount)
+    VALUES (?, ?, ?, ?, ?)
+    ON CONFLICT(contributor_id) DO UPDATE SET
+      net_take_home         = excluded.net_take_home,
+      income_tax_tds        = excluded.income_tax_tds,
+      pf_contribution       = excluded.pf_contribution,
+      barclays_stock_amount = excluded.barclays_stock_amount,
+      updated_at            = datetime('now')
+  `).run(cid, net_take_home, income_tax_tds, pf_contribution, barclays_stock_amount);
 
   const updated = db.prepare('SELECT * FROM income WHERE contributor_id = ?').get(cid) as DbIncome;
   res.json(updated);
 });
 
-function ensureAutoLinkedComponent(contributorId: number, journeyName: string, instrumentType: string) {
-  let journey = db.prepare(
-    "SELECT id FROM journeys WHERE name = ? AND journey_type = 'long'"
-  ).get(journeyName) as { id: number } | undefined;
-
-  if (!journey) {
-    const r = db.prepare(
-      "INSERT INTO journeys (name, journey_type, target_amount) VALUES (?, 'long', 0)"
-    ).run(journeyName);
-    journey = { id: r.lastInsertRowid as number };
-  }
-
-  // Ensure contributor is linked to the journey
-  db.prepare(
-    'INSERT OR IGNORE INTO journey_contributors (journey_id, contributor_id) VALUES (?, ?)'
-  ).run(journey.id, contributorId);
-
-  // Ensure a component exists for this contributor in this journey
-  const existing = db.prepare(
-    'SELECT id FROM components WHERE journey_id = ? AND contributor_id = ? AND instrument_type = ?'
-  ).get(journey.id, contributorId, instrumentType);
-
-  if (!existing) {
-    db.prepare(`
-      INSERT INTO components
-        (journey_id, contributor_id, instrument_name, instrument_type,
-         current_amount, nominee_applicable, nominee_status)
-      VALUES (?, ?, ?, ?, 0, 1, 'not_done')
-    `).run(journey.id, contributorId, journeyName, instrumentType);
-  }
-}
 
 export default router;
