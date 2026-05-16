@@ -106,15 +106,21 @@ router.patch('/:id', (req, res) => {
     res.status(403).json({ error: 'You can only edit components you own' });
     return;
   }
-  const UpdateSchema = ComponentSchema.partial().omit({ journey_id: true, contributor_id: true });
+  const UpdateSchema = ComponentSchema.partial().omit({ journey_id: true });
   const parseResult = UpdateSchema.safeParse(req.body);
   if (!parseResult.success) {
     res.status(400).json({ error: 'Invalid input', details: parseResult.error.issues });
     return;
   }
   const data = parseResult.data;
+  // Only admin can reassign a component to a different contributor
+  if (data.contributor_id !== undefined && data.contributor_id !== component.contributor_id && !isAdmin) {
+    res.status(403).json({ error: 'Only admin can reassign component ownership' });
+    return;
+  }
   db.prepare(`
     UPDATE components SET
+      contributor_id = COALESCE(?, contributor_id),
       instrument_name = COALESCE(?, instrument_name),
       instrument_type = COALESCE(?, instrument_type),
       instrument_id = COALESCE(?, instrument_id),
@@ -129,6 +135,7 @@ router.patch('/:id', (req, res) => {
       updated_at = datetime('now')
     WHERE id = ?
   `).run(
+    data.contributor_id ?? null,
     data.instrument_name ?? null, data.instrument_type ?? null, data.instrument_id ?? null,
     data.current_amount ?? null, data.monthly_sip ?? null, data.start_date ?? null,
     data.maturity_date ?? null,

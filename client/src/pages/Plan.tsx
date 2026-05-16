@@ -315,6 +315,14 @@ function MonthlyInvestmentsTab({ userId, isAdmin }: { userId: number; isAdmin: b
     },
   });
 
+  // Accordion state — all collapsed by default
+  const [expandedJourneys, setExpandedJourneys] = useState<Set<number>>(new Set());
+  const toggleJourney = (id: number) => setExpandedJourneys(prev => {
+    const next = new Set(prev);
+    next.has(id) ? next.delete(id) : next.add(id);
+    return next;
+  });
+
   const openAdd = () => {
     setAddForm({ journey_id: 0, component_id: null, monthly_sip: 0 });
     setAddOpen(true);
@@ -344,15 +352,101 @@ function MonthlyInvestmentsTab({ userId, isAdmin }: { userId: number; isAdmin: b
 
   const { journeys, total_income, total_emi, total_wish_savings, total_monthly_sip, monthly_surplus } = data;
 
+  const afterWishes = total_income - total_wish_savings;
+  const afterInvestments = afterWishes - total_monthly_sip;
+
   return (
     <div className="flex flex-col gap-4">
-      {/* Journey sections */}
+
+      {/* Ledger card */}
+      <div className="bg-white rounded-xl shadow-[0_4px_12px_rgba(27,58,92,0.08)] border border-[#e0e3e5] overflow-hidden">
+        {/* Card header */}
+        <div className="flex justify-between items-center px-6 py-4 border-b border-[#e0e3e5]">
+          <div>
+            <h3 style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }} className="text-base font-semibold text-[#191c1e]">Monthly Snapshot</h3>
+            <p style={{ fontFamily: "'Inter', sans-serif" }} className="text-xs text-[#73777f]">Where your income goes</p>
+          </div>
+          <button
+            onClick={openAdd}
+            style={{ fontFamily: "'Inter', sans-serif" }}
+            className="flex items-center gap-1.5 bg-[#1B3A5C] text-white px-4 py-2 rounded-lg text-sm font-medium hover:bg-[#002444] transition-colors"
+          >
+            <span className="material-symbols-outlined text-[16px]">add</span>
+            Add SIP
+          </button>
+        </div>
+
+        {/* Ledger rows */}
+        <div className="px-6 py-1">
+          {/* Total Income */}
+          <div className="flex justify-between items-center py-3 border-b border-[#e0e3e5]">
+            <div className="flex items-center gap-2">
+              <span className="material-symbols-outlined text-[16px] text-[#16a34a]">trending_up</span>
+              <span style={{ fontFamily: "'Inter', sans-serif" }} className="text-sm font-semibold text-[#191c1e]">Total Income</span>
+            </div>
+            <span style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }} className="text-base font-bold text-[#16a34a]">
+              {formatINR(total_income)}<span style={{ fontFamily: "'Inter', sans-serif" }} className="text-xs font-normal text-[#73777f]">/mo</span>
+            </span>
+          </div>
+
+          {/* Wish Savings */}
+          <div className="flex justify-between items-center pt-3 pb-1">
+            <span style={{ fontFamily: "'Inter', sans-serif" }} className="text-sm text-[#505f76] pl-6">− Wish Savings</span>
+            <span style={{ fontFamily: "'Inter', sans-serif" }} className="text-sm text-[#ba1a1a]">
+              −{formatINR(total_wish_savings)}<span className="text-xs text-[#73777f]">/mo</span>
+            </span>
+          </div>
+          <div className="flex justify-between items-center pb-3 border-b border-[#e0e3e5]">
+            <span style={{ fontFamily: "'Inter', sans-serif" }} className="text-xs text-[#73777f] pl-6">After wishes</span>
+            <span style={{ fontFamily: "'Inter', sans-serif" }} className="text-xs font-semibold text-[#43474e]">
+              {formatINR(afterWishes)}/mo
+            </span>
+          </div>
+
+          {/* Monthly Investments */}
+          <div className="flex justify-between items-center pt-3 pb-1">
+            <span style={{ fontFamily: "'Inter', sans-serif" }} className="text-sm text-[#505f76] pl-6">− Monthly Investments</span>
+            <span style={{ fontFamily: "'Inter', sans-serif" }} className="text-sm text-[#ba1a1a]">
+              −{formatINR(total_monthly_sip)}<span className="text-xs text-[#73777f]">/mo</span>
+            </span>
+          </div>
+          <div className="flex justify-between items-center pb-3 border-b border-[#e0e3e5]">
+            <span style={{ fontFamily: "'Inter', sans-serif" }} className="text-xs text-[#73777f] pl-6">After investments</span>
+            <span style={{ fontFamily: "'Inter', sans-serif" }} className="text-xs font-semibold text-[#43474e]">
+              {formatINR(afterInvestments)}/mo
+            </span>
+          </div>
+
+          {/* Loan EMIs */}
+          <div className="flex justify-between items-center py-3 border-b border-[#e0e3e5]">
+            <span style={{ fontFamily: "'Inter', sans-serif" }} className="text-sm text-[#505f76] pl-6">− Loan EMIs</span>
+            <span style={{ fontFamily: "'Inter', sans-serif" }} className="text-sm text-[#ba1a1a]">
+              −{formatINR(total_emi)}<span className="text-xs text-[#73777f]">/mo</span>
+            </span>
+          </div>
+
+          {/* Monthly Surplus */}
+          <div className="flex justify-between items-center py-4">
+            <div className="flex items-center gap-2">
+              <span className={`material-symbols-outlined text-[16px] ${monthly_surplus < 0 ? 'text-[#ba1a1a]' : 'text-[#16a34a]'}`}>
+                {monthly_surplus < 0 ? 'trending_down' : 'savings'}
+              </span>
+              <span style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }} className="text-base font-bold text-[#191c1e]">Monthly Surplus</span>
+            </div>
+            <span style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }} className={`text-lg font-bold ${monthly_surplus < 0 ? 'text-[#ba1a1a]' : 'text-[#16a34a]'}`}>
+              {monthly_surplus < 0 ? '−' : ''}{formatINR(Math.abs(monthly_surplus))}<span style={{ fontFamily: "'Inter', sans-serif" }} className="text-sm font-normal text-[#73777f]">/mo</span>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* Journey accordions */}
       {journeys.length === 0 ? (
         <div className="bg-white rounded-xl shadow-[0_4px_12px_rgba(27,58,92,0.08)] border border-[#e0e3e5] p-8 text-center">
           <span className="material-symbols-outlined text-[#c3c6cf] text-5xl mb-3 block">savings</span>
           <p style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }} className="text-base font-semibold text-[#191c1e] mb-1">No SIPs planned yet</p>
           <p style={{ fontFamily: "'Inter', sans-serif" }} className="text-sm text-[#73777f] mb-4">
-            Add a monthly SIP to a component in Investments, or add one below.
+            Set a monthly SIP on a component in the Investments page to get started.
           </p>
         </div>
       ) : (
@@ -361,12 +455,16 @@ function MonthlyInvestmentsTab({ userId, isAdmin }: { userId: number; isAdmin: b
             ? Math.min((journey.current_total / journey.target_amount) * 100, 100)
             : 0;
           const atTarget = journey.target_amount > 0 && journey.current_total >= journey.target_amount;
+          const isExpanded = expandedJourneys.has(journey.id);
 
           return (
             <div key={journey.id} className="bg-white rounded-xl shadow-[0_4px_12px_rgba(27,58,92,0.08)] border border-[#e0e3e5] overflow-hidden">
-              {/* Journey header */}
-              <div className="px-6 py-4 flex items-center gap-3">
-                <div className="bg-[#1B3A5C]/8 p-2 rounded-lg text-[#1B3A5C]">
+              {/* Accordion header — click to expand/collapse */}
+              <button
+                onClick={() => toggleJourney(journey.id)}
+                className="w-full px-6 py-4 flex items-center gap-3 text-left hover:bg-[#f7f9fb] transition-colors"
+              >
+                <div className="bg-[#1B3A5C]/8 p-2 rounded-lg text-[#1B3A5C] shrink-0">
                   <span className="material-symbols-outlined text-[18px]">
                     {journey.journey_type === 'long' ? 'landscape' : 'star'}
                   </span>
@@ -381,7 +479,7 @@ function MonthlyInvestmentsTab({ userId, isAdmin }: { userId: number; isAdmin: b
                     </span>
                     {atTarget && journey.journey_type === 'short' && (
                       <button
-                        onClick={() => setResetJourney(journey)}
+                        onClick={e => { e.stopPropagation(); setResetJourney(journey); }}
                         style={{ fontFamily: "'Inter', sans-serif" }}
                         className="text-xs font-semibold text-white bg-[#16a34a] px-2 py-0.5 rounded hover:bg-[#15803d] transition-colors flex items-center gap-1"
                       >
@@ -399,85 +497,57 @@ function MonthlyInvestmentsTab({ userId, isAdmin }: { userId: number; isAdmin: b
                     </span>
                   </div>
                 </div>
-                <div className="text-right">
+                <div className="text-right shrink-0 mr-1">
                   <p style={{ fontFamily: "'Inter', sans-serif" }} className="text-sm font-semibold text-[#1B3A5C]">
                     {formatINR(journey.total_monthly_sip)}/mo
                   </p>
                   <p style={{ fontFamily: "'Inter', sans-serif" }} className="text-xs text-[#73777f]">total SIP</p>
                 </div>
-              </div>
+                <span
+                  className="material-symbols-outlined text-[#73777f] text-[20px] shrink-0 transition-transform duration-200"
+                  style={{ transform: isExpanded ? 'rotate(180deg)' : 'rotate(0deg)' }}
+                >
+                  expand_more
+                </span>
+              </button>
 
-              {/* Component rows */}
-              <div className="border-t border-[#e0e3e5]">
-                {journey.components.map((comp, idx) => (
-                  <div
-                    key={comp.id}
-                    className={`flex items-center gap-4 px-6 py-3 ${idx < journey.components.length - 1 ? 'border-b border-[#f2f4f6]' : ''}`}
-                  >
-                    <div className="flex-1 min-w-0">
-                      <p style={{ fontFamily: "'Inter', sans-serif" }} className="text-sm font-medium text-[#191c1e] truncate">
-                        {comp.instrument_name}
-                      </p>
-                      <p style={{ fontFamily: "'Inter', sans-serif" }} className="text-xs text-[#73777f]">
-                        {comp.instrument_type}
-                        {isAdmin && ` · ${comp.contributor_name}`}
-                      </p>
+              {/* Component rows — shown when expanded */}
+              {isExpanded && (
+                <div className="border-t border-[#e0e3e5]">
+                  {journey.components.map((comp, idx) => (
+                    <div
+                      key={comp.id}
+                      className={`flex items-center gap-4 px-6 py-3 ${idx < journey.components.length - 1 ? 'border-b border-[#f2f4f6]' : ''}`}
+                    >
+                      <div className="flex-1 min-w-0">
+                        <p style={{ fontFamily: "'Inter', sans-serif" }} className="text-sm font-medium text-[#191c1e] truncate">
+                          {comp.instrument_name}
+                        </p>
+                        <p style={{ fontFamily: "'Inter', sans-serif" }} className="text-xs text-[#73777f]">
+                          {comp.instrument_type}
+                          {isAdmin && ` · ${comp.contributor_name}`}
+                        </p>
+                      </div>
+                      <span style={{ fontFamily: "'Inter', sans-serif" }} className="text-sm font-semibold text-[#191c1e] whitespace-nowrap">
+                        {formatINR(comp.monthly_sip)}/mo
+                      </span>
+                      {(isAdmin || comp.contributor_id === userId) && (
+                        <button
+                          onClick={() => setEditSipForm({ componentId: comp.id, instrumentName: comp.instrument_name, monthly_sip: comp.monthly_sip })}
+                          style={{ fontFamily: "'Inter', sans-serif" }}
+                          className="text-xs text-[#1B3A5C] underline underline-offset-2 hover:text-[#002444] whitespace-nowrap"
+                        >
+                          edit SIP
+                        </button>
+                      )}
                     </div>
-                    <span style={{ fontFamily: "'Inter', sans-serif" }} className="text-sm font-semibold text-[#191c1e] whitespace-nowrap">
-                      {formatINR(comp.monthly_sip)}/mo
-                    </span>
-                    {(isAdmin || comp.contributor_id === userId) && (
-                      <button
-                        onClick={() => setEditSipForm({ componentId: comp.id, instrumentName: comp.instrument_name, monthly_sip: comp.monthly_sip })}
-                        style={{ fontFamily: "'Inter', sans-serif" }}
-                        className="text-xs text-[#1B3A5C] underline underline-offset-2 hover:text-[#002444] whitespace-nowrap"
-                      >
-                        edit SIP
-                      </button>
-                    )}
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              )}
             </div>
           );
         })
       )}
-
-      {/* Add Investment button */}
-      <button
-        onClick={openAdd}
-        style={{ fontFamily: "'Inter', sans-serif" }}
-        className="flex items-center justify-center gap-2 border border-dashed border-[#1B3A5C]/40 text-[#1B3A5C] py-3 rounded-xl text-sm font-medium hover:bg-[#1B3A5C]/5 transition-colors"
-      >
-        <span className="material-symbols-outlined text-[18px]">add</span>
-        Add Investment
-      </button>
-
-      {/* Running totals */}
-      <div className="bg-white rounded-xl shadow-[0_4px_12px_rgba(27,58,92,0.08)] border border-[#e0e3e5] overflow-hidden">
-        <div className="px-6 py-3 border-b border-[#f2f4f6] flex justify-between items-center">
-          <span style={{ fontFamily: "'Inter', sans-serif" }} className="text-sm text-[#43474e]">Total income</span>
-          <span style={{ fontFamily: "'Inter', sans-serif" }} className="text-sm font-medium text-[#191c1e]">{formatINR(total_income)}/mo</span>
-        </div>
-        <div className="px-6 py-3 border-b border-[#f2f4f6] flex justify-between items-center">
-          <span style={{ fontFamily: "'Inter', sans-serif" }} className="text-sm text-[#43474e]">Loan EMIs</span>
-          <span style={{ fontFamily: "'Inter', sans-serif" }} className="text-sm font-medium text-[#ba1a1a]">− {formatINR(total_emi)}/mo</span>
-        </div>
-        <div className="px-6 py-3 border-b border-[#f2f4f6] flex justify-between items-center">
-          <span style={{ fontFamily: "'Inter', sans-serif" }} className="text-sm text-[#43474e]">Wish savings</span>
-          <span style={{ fontFamily: "'Inter', sans-serif" }} className="text-sm font-medium text-[#ba1a1a]">− {formatINR(total_wish_savings)}/mo</span>
-        </div>
-        <div className="px-6 py-3 border-b border-[#f2f4f6] flex justify-between items-center">
-          <span style={{ fontFamily: "'Inter', sans-serif" }} className="text-sm font-semibold text-[#191c1e]">Total monthly investment</span>
-          <span style={{ fontFamily: "'Inter', sans-serif" }} className="text-sm font-bold text-[#1B3A5C]">− {formatINR(total_monthly_sip)}/mo</span>
-        </div>
-        <div className={`px-6 py-4 flex justify-between items-center ${monthly_surplus < 0 ? 'bg-[#ba1a1a]/5' : 'bg-[#f7f9fb]'}`}>
-          <span style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }} className="text-base font-semibold text-[#191c1e]">Monthly surplus</span>
-          <span style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }} className={`text-base font-bold ${monthly_surplus < 0 ? 'text-[#ba1a1a]' : 'text-[#16a34a]'}`}>
-            {monthly_surplus < 0 ? '−' : ''}{formatINR(Math.abs(monthly_surplus))}/mo
-          </span>
-        </div>
-      </div>
 
       {/* Modals */}
       {editSipForm && (

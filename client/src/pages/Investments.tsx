@@ -135,7 +135,18 @@ const EF_LABEL: Record<string, string> = Object.fromEntries(EF_TYPES.map(t => [t
 
 const FREQ_SHORT: Record<string, string> = { monthly: 'mo', quarterly: 'qtr', half_yearly: 'half yr', annually: 'yr' };
 
-const INV_INSTRUMENT_TYPES = ['Fixed Deposit (FD)', 'Mutual Fund', 'Stocks / Equity', 'PPF', 'EPF / PF', 'NPS', 'Bonds', 'Gold / Gold ETF', 'Real Estate', 'Other'];
+const INV_INSTRUMENT_TYPES = ['Fixed Deposit (FD)', 'Mutual Fund', 'Stocks / Equity', 'PPF', 'EPF / PF', 'NPS', 'Bonds', 'Gold / Gold ETF', 'Real Estate'];
+
+const LS_CUSTOM_TYPES = 'mj_custom_instrument_types';
+function loadCustomTypes(): string[] {
+  try { return JSON.parse(localStorage.getItem(LS_CUSTOM_TYPES) ?? '[]'); }
+  catch { return []; }
+}
+function saveCustomType(t: string) {
+  const existing = loadCustomTypes();
+  if (t && !existing.includes(t))
+    localStorage.setItem(LS_CUSTOM_TYPES, JSON.stringify([...existing, t]));
+}
 
 const ZERO_LI: LIForm = { contributor_id: 0, policy_name: '', insurer: '', sum_assured: 0, annual_premium: 0, premium_frequency: 'annually', start_date: '', maturity_date: '', nominee_name: '', nominee_relationship: '' };
 const ZERO_HI = (cid: number): HIForm => ({ contributor_id: cid, policy_name: '', insurer: '', sum_assured: 0, annual_premium: 0, renewal_date: '', members_input: '' });
@@ -567,6 +578,33 @@ function InvComponentModal({ form, setForm, isEdit, journeyName, contributors, i
   isPending: boolean; isError: boolean; onSave: () => void; onClose: () => void;
 }) {
   const set = (k: keyof CompForm, v: string | number | boolean) => setForm(p => ({ ...p, [k]: v }));
+
+  const [customTypes] = useState<string[]>(loadCustomTypes);
+  const knownTypes = [...INV_INSTRUMENT_TYPES, ...customTypes.filter(t => !INV_INSTRUMENT_TYPES.includes(t))];
+
+  const [selectVal, setSelectVal] = useState<string>(() => {
+    if (!form.instrument_type) return '';
+    return knownTypes.includes(form.instrument_type) ? form.instrument_type : '__other__';
+  });
+  const [customText, setCustomText] = useState<string>(() =>
+    !knownTypes.includes(form.instrument_type) && !!form.instrument_type ? form.instrument_type : ''
+  );
+
+  const handleTypeSelect = (val: string) => {
+    setSelectVal(val);
+    if (val !== '__other__') {
+      set('instrument_type', val);
+      setCustomText('');
+    } else {
+      set('instrument_type', customText.trim() ? customText : '');
+    }
+  };
+
+  const handleCustomText = (val: string) => {
+    setCustomText(val);
+    set('instrument_type', val);
+  };
+
   return (
     <ModalWrap title={isEdit ? 'Edit Component' : `Add Component — ${journeyName}`} onClose={onClose}>
       <div className="flex flex-col gap-3">
@@ -582,16 +620,29 @@ function InvComponentModal({ form, setForm, isEdit, journeyName, contributors, i
           <label style={{ fontFamily: "'Inter', sans-serif" }} className="text-sm text-[#43474e]">Instrument Name *</label>
           <input type="text" placeholder="e.g. HDFC Nifty 50 Fund" value={form.instrument_name} onChange={e => set('instrument_name', e.target.value)} style={{ fontFamily: "'Inter', sans-serif" }} className={inputCls()} />
         </div>
-        <div className="flex gap-3">
-          <div className="flex-1 flex flex-col gap-1">
-            <label style={{ fontFamily: "'Inter', sans-serif" }} className="text-sm text-[#43474e]">Instrument Type *</label>
-            <input type="text" list="inv-types" placeholder="e.g. Mutual Fund" value={form.instrument_type} onChange={e => set('instrument_type', e.target.value)} style={{ fontFamily: "'Inter', sans-serif" }} className={inputCls()} />
-            <datalist id="inv-types">{INV_INSTRUMENT_TYPES.map(t => <option key={t} value={t} />)}</datalist>
-          </div>
-          <div className="flex-1 flex flex-col gap-1">
-            <label style={{ fontFamily: "'Inter', sans-serif" }} className="text-sm text-[#43474e]">Instrument ID</label>
-            <input type="text" placeholder="Folio / Account no." value={form.instrument_id} onChange={e => set('instrument_id', e.target.value)} style={{ fontFamily: "'Inter', sans-serif" }} className={inputCls()} />
-          </div>
+        <div className="flex flex-col gap-1">
+          <label style={{ fontFamily: "'Inter', sans-serif" }} className="text-sm text-[#43474e]">Instrument Type *</label>
+          <select value={selectVal} onChange={e => handleTypeSelect(e.target.value)} style={{ fontFamily: "'Inter', sans-serif" }} className={inputCls()}>
+            <option value="">Select type…</option>
+            {knownTypes.map(t => <option key={t} value={t}>{t}</option>)}
+            <option value="__other__">Other…</option>
+          </select>
+          {selectVal === '__other__' && (
+            <input
+              type="text"
+              autoFocus
+              placeholder="Enter instrument type (e.g. REIT)"
+              value={customText}
+              onChange={e => handleCustomText(e.target.value)}
+              onBlur={() => { if (customText.trim()) saveCustomType(customText.trim()); }}
+              style={{ fontFamily: "'Inter', sans-serif" }}
+              className={inputCls('mt-1')}
+            />
+          )}
+        </div>
+        <div className="flex flex-col gap-1">
+          <label style={{ fontFamily: "'Inter', sans-serif" }} className="text-sm text-[#43474e]">Instrument ID</label>
+          <input type="text" placeholder="Folio / Account no." value={form.instrument_id} onChange={e => set('instrument_id', e.target.value)} style={{ fontFamily: "'Inter', sans-serif" }} className={inputCls()} />
         </div>
         <div className="flex flex-col gap-1">
           <label style={{ fontFamily: "'Inter', sans-serif" }} className="text-sm text-[#43474e]">Current Amount (₹) *</label>
