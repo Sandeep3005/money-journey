@@ -98,6 +98,7 @@ export interface DbComponent {
   instrument_type: string;
   instrument_id: string | null;
   current_amount: number;
+  monthly_sip: number;
   start_date: string | null;
   maturity_date: string | null;
   nominee_applicable: 0 | 1;
@@ -144,12 +145,15 @@ export interface DbIncome {
 export interface DbLoan {
   id: number;
   name: string;
-  loan_type: 'home_loan' | 'personal_loan' | 'car_loan' | 'education_loan' | 'gold_loan' | 'other';
+  loan_type: 'home_loan' | 'personal_loan' | 'car_loan' | 'education_loan' | 'gold_loan' | 'credit_card' | 'other';
   lender: string | null;
   principal_amount: number;
   outstanding_amount: number;
   emi_amount: number;
   interest_rate: number | null;
+  months_remaining: number | null;
+  emi_date: number | null;
+  last_emi_applied_month: string | null;
   start_date: string | null;
   end_date: string | null;
   contributor_id: number;
@@ -163,7 +167,9 @@ export interface DbEFComponent {
   id: number;
   contributor_id: number;
   instrument_type: 'savings_account' | 'fd' | 'liquid_mf' | 'other';
+  institution_name: string | null;
   current_amount: number;
+  maturity_amount: number | null;
   maturity_date: string | null;
   nominee_applicable: 0 | 1;
   nominee_name: string | null;
@@ -198,7 +204,9 @@ export interface DbWish {
   target_date: string | null;
   interest_rate: number | null;
   monthly_debit_date: number | null;
+  check_on_track: 0 | 1;
   sort_order: number;
+  contributor_id: number | null;
   created_at: string;
   updated_at: string;
 }

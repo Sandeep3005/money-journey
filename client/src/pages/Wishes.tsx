@@ -12,7 +12,16 @@ interface Wish {
   target_date: string | null;
   interest_rate: number | null;
   monthly_debit_date: number | null;
+  check_on_track: 0 | 1;
   sort_order: number;
+  contributor_id: number | null;
+  contributor_name: string | null;
+}
+
+interface Contributor {
+  id: number;
+  name: string;
+  role: 'admin' | 'contributor';
 }
 
 interface WishFormState {
@@ -23,10 +32,12 @@ interface WishFormState {
   target_date: string;
   interest_rate: number | '';
   monthly_debit_date: number | '';
+  check_on_track: boolean;
+  contributor_id: number | null;
 }
 
 function emptyForm(): WishFormState {
-  return { name: '', target_amount: 0, monthly_saving: 0, current_amount: 0, target_date: '', interest_rate: '', monthly_debit_date: '' };
+  return { name: '', target_amount: 0, monthly_saving: 0, current_amount: 0, target_date: '', interest_rate: '', monthly_debit_date: '', check_on_track: true, contributor_id: null };
 }
 
 function wishToForm(w: Wish): WishFormState {
@@ -38,6 +49,8 @@ function wishToForm(w: Wish): WishFormState {
     target_date: w.target_date ?? '',
     interest_rate: w.interest_rate ?? '',
     monthly_debit_date: w.monthly_debit_date ?? '',
+    check_on_track: w.check_on_track === 1,
+    contributor_id: w.contributor_id,
   };
 }
 
@@ -80,14 +93,20 @@ function projectedAmount(wish: Wish, months: number): number {
   }
   const m = Math.pow(1 + r / 400, 1 / 3) - 1; // monthly equivalent rate
   const growth = Math.pow(1 + m, months);
+  
   const fvCurrent = wish.current_amount * growth;
-  const fvSavings = wish.monthly_saving > 0 ? wish.monthly_saving * (growth - 1) / m : 0;
+  // Annuity Due: each deposit earns interest from the day it is deposited
+  const fvSavings = wish.monthly_saving > 0 ? wish.monthly_saving * ((growth - 1) / m) * (1 + m) : 0;
+  
   return fvCurrent + fvSavings;
 }
 
 function checkOnTrack(wish: Wish, today: Date): boolean {
+  if (wish.check_on_track === 0) return true;
+  
   if (!wish.target_date) return wish.monthly_saving > 0;
   const ml = monthsLeft(wish.target_date, today);
+  
   return projectedAmount(wish, ml) >= wish.target_amount;
 }
 
@@ -102,8 +121,11 @@ function neededMonthly(wish: Wish, today: Date): number {
   const growth = Math.pow(1 + m, n);
   const fvCurrent = wish.current_amount * growth;
   const remaining = wish.target_amount - fvCurrent;
+  
   if (remaining <= 0) return 0;
-  return Math.ceil(remaining * m / (growth - 1));
+  
+  // Reverse of Annuity Due formula
+  return Math.ceil((remaining * m) / ((growth - 1) * (1 + m)));
 }
 
 // ── Wish Card ──────────────────────────────────────────────────────────────────
@@ -137,8 +159,10 @@ function WishCard({ wish, onTrack, today, isAdmin, onEdit, onDelete }: WishCardP
               {wish.name}
             </h3>
             <div className="flex items-center gap-1 text-[#43474e] text-sm" style={{ fontFamily: "'Inter', sans-serif" }}>
-              <span className="material-symbols-outlined text-[16px]">group</span>
-              Household
+              <span className="material-symbols-outlined text-[16px]">
+                {wish.contributor_name ? 'person' : 'group'}
+              </span>
+              {wish.contributor_name ?? 'Household'}
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -240,11 +264,12 @@ interface WishModalProps {
   isEdit: boolean;
   isPending: boolean;
   isError: boolean;
+  contributors: Contributor[];
   onSave: () => void;
   onClose: () => void;
 }
 
-function WishModal({ form, setForm, isEdit, isPending, isError, onSave, onClose }: WishModalProps) {
+function WishModal({ form, setForm, isEdit, isPending, isError, contributors, onSave, onClose }: WishModalProps) {
   const set = (key: keyof WishFormState, value: string | number) =>
     setForm((prev) => ({ ...prev, [key]: value }));
 
@@ -274,6 +299,24 @@ function WishModal({ form, setForm, isEdit, isPending, isError, onSave, onClose 
               style={{ fontFamily: "'Inter', sans-serif" }}
               className="border border-[#c3c6cf] rounded-lg px-4 py-2.5 text-base text-[#191c1e] focus:outline-none focus:border-[#1B3A5C] placeholder:text-[#43474e]/40"
             />
+          </div>
+
+          {/* Owner */}
+          <div className="flex flex-col gap-1.5">
+            <label style={{ fontFamily: "'Inter', sans-serif" }} className="text-xs font-semibold tracking-widest text-[#43474e] uppercase">
+              Who is this for?
+            </label>
+            <select
+              value={form.contributor_id ?? ''}
+              onChange={(e) => setForm((prev) => ({ ...prev, contributor_id: e.target.value === '' ? null : Number(e.target.value) }))}
+              style={{ fontFamily: "'Inter', sans-serif" }}
+              className="border border-[#c3c6cf] rounded-lg px-4 py-2.5 text-base text-[#191c1e] focus:outline-none focus:border-[#1B3A5C] bg-white"
+            >
+              <option value="">Household (shared)</option>
+              {contributors.map((c) => (
+                <option key={c.id} value={c.id}>{c.name}</option>
+              ))}
+            </select>
           </div>
 
           {/* Target amount */}
@@ -370,6 +413,23 @@ function WishModal({ form, setForm, isEdit, isPending, isError, onSave, onClose 
             </div>
           </div>
 
+          {/* Calculate On Track Toggle */}
+          <div className="flex items-center gap-3 py-2">
+            <input
+              type="checkbox"
+              id="check_on_track"
+              checked={form.check_on_track}
+              onChange={(e) => set('check_on_track', e.target.checked)}
+              className="w-5 h-5 text-[#1B3A5C] border-[#c3c6cf] rounded focus:ring-[#1B3A5C] cursor-pointer"
+            />
+            <label htmlFor="check_on_track" style={{ fontFamily: "'Inter', sans-serif" }} className="text-sm font-medium text-[#191c1e] cursor-pointer select-none">
+              Calculate if On Track
+              <span className="block text-xs font-normal text-[#73777f] mt-0.5">
+                Uncheck to assume this wish is always on track, regardless of math.
+              </span>
+            </label>
+          </div>
+
           {isError && (
             <p style={{ fontFamily: "'Inter', sans-serif" }} className="text-sm text-[#ba1a1a]">
               Failed to save. Please check your inputs and try again.
@@ -410,12 +470,21 @@ export default function Wishes() {
   const [editingWish, setEditingWish] = useState<Wish | null>(null);
   const [form, setForm] = useState<WishFormState>(emptyForm());
   const [archivedOpen, setArchivedOpen] = useState(false);
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
+
+  const toggleGroup = (key: string) =>
+    setOpenGroups((prev) => ({ ...prev, [key]: !(prev[key] ?? true) }));
 
   const today = useMemo(() => new Date(), []);
 
   const { data: wishes = [], isLoading } = useQuery<Wish[]>({
     queryKey: ['wishes'],
     queryFn: () => apiFetch<Wish[]>('/wishes'),
+  });
+
+  const { data: contributors = [] } = useQuery<Contributor[]>({
+    queryKey: ['contributors'],
+    queryFn: () => apiFetch<Contributor[]>('/contributors'),
   });
 
   const invalidate = () => {
@@ -467,6 +536,8 @@ export default function Wishes() {
       target_date: form.target_date || undefined,
       interest_rate: form.interest_rate !== '' ? form.interest_rate : undefined,
       monthly_debit_date: form.monthly_debit_date !== '' ? form.monthly_debit_date : undefined,
+      check_on_track: form.check_on_track ? 1 : 0,
+      contributor_id: form.contributor_id,
     };
     if (editingWish) {
       updateMutation.mutate({ id: editingWish.id, payload });
@@ -479,6 +550,27 @@ export default function Wishes() {
     if (!window.confirm(`Delete "${wish.name}"? This cannot be undone.`)) return;
     deleteMutation.mutate(wish.id);
   };
+
+  const wishGroups = useMemo(() => {
+    const householdWishes = wishes.filter((w) => w.contributor_id === null);
+    const byContributor = new Map<number, { name: string; wishes: Wish[] }>();
+    for (const w of wishes) {
+      if (w.contributor_id === null) continue;
+      if (!byContributor.has(w.contributor_id)) {
+        byContributor.set(w.contributor_id, { name: w.contributor_name!, wishes: [] });
+      }
+      byContributor.get(w.contributor_id)!.wishes.push(w);
+    }
+    const groups: { key: string; label: string; icon: string; wishes: Wish[] }[] = [];
+    if (householdWishes.length > 0) {
+      groups.push({ key: 'household', label: 'Household', icon: 'group', wishes: householdWishes });
+    }
+    const sorted = [...byContributor.entries()].sort((a, b) => a[1].name.localeCompare(b[1].name));
+    for (const [id, { name, wishes: cWishes }] of sorted) {
+      groups.push({ key: `c_${id}`, label: name, icon: 'person', wishes: cWishes });
+    }
+    return groups;
+  }, [wishes]);
 
   const onTrackCount = wishes.filter((w) => checkOnTrack(w, today)).length;
   const isPending = createMutation.isPending || updateMutation.isPending;
@@ -501,6 +593,7 @@ export default function Wishes() {
           isEdit={editingWish !== null}
           isPending={isPending}
           isError={isError}
+          contributors={contributors}
           onSave={handleSave}
           onClose={closeModal}
         />
@@ -560,18 +653,64 @@ export default function Wishes() {
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-5">
-              {wishes.map((wish) => (
-                <WishCard
-                  key={wish.id}
-                  wish={wish}
-                  onTrack={checkOnTrack(wish, today)}
-                  today={today}
-                  isAdmin={isAdmin}
-                  onEdit={() => openEdit(wish)}
-                  onDelete={() => handleDelete(wish)}
-                />
-              ))}
+            <div className="flex flex-col gap-4">
+              {wishGroups.map((group) => {
+                const isOpen = openGroups[group.key] ?? true;
+                const groupMonthly = group.wishes.reduce((s, w) => s + w.monthly_saving, 0);
+                const groupOnTrack = group.wishes.filter((w) => checkOnTrack(w, today)).length;
+                return (
+                  <div key={group.key} className="rounded-xl border border-[#e0e3e5] overflow-hidden shadow-[0_2px_8px_rgba(27,58,92,0.08)]">
+                    {/* Accordion header */}
+                    <button
+                      onClick={() => toggleGroup(group.key)}
+                      className="w-full flex items-center justify-between px-6 py-4 bg-white hover:bg-[#f7f9fb] transition-colors"
+                    >
+                      <div className="flex items-center gap-3">
+                        <span className="material-symbols-outlined text-[#1B3A5C] text-[22px]">{group.icon}</span>
+                        <span style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }} className="text-lg font-semibold text-[#191c1e]">
+                          {group.label}
+                        </span>
+                        <span style={{ fontFamily: "'Inter', sans-serif" }} className="text-xs font-semibold bg-[#eceef0] text-[#43474e] px-2.5 py-1 rounded-full">
+                          {group.wishes.length} {group.wishes.length === 1 ? 'wish' : 'wishes'}
+                        </span>
+                        <span style={{ fontFamily: "'Inter', sans-serif" }} className="text-xs font-semibold bg-[#e8f0e9] text-[#16a34a] px-2.5 py-1 rounded-full hidden sm:inline-flex">
+                          {groupOnTrack} of {group.wishes.length} on track
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-4">
+                        <span style={{ fontFamily: "'Inter', sans-serif" }} className="text-sm font-medium text-[#43474e] hidden md:block">
+                          {formatINR(groupMonthly)}/mo
+                        </span>
+                        <span
+                          className="material-symbols-outlined text-[#73777f] transition-transform duration-200"
+                          style={{ transform: isOpen ? 'rotate(180deg)' : 'rotate(0deg)' }}
+                        >
+                          expand_more
+                        </span>
+                      </div>
+                    </button>
+
+                    {/* Accordion body */}
+                    {isOpen && (
+                      <div className="bg-[#f7f9fb] p-5">
+                        <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-5">
+                          {group.wishes.map((wish) => (
+                            <WishCard
+                              key={wish.id}
+                              wish={wish}
+                              onTrack={checkOnTrack(wish, today)}
+                              today={today}
+                              isAdmin={isAdmin}
+                              onEdit={() => openEdit(wish)}
+                              onDelete={() => handleDelete(wish)}
+                            />
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           )}
         </section>

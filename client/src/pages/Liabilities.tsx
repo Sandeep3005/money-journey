@@ -1,9 +1,9 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../contexts/AuthContext';
 import { apiFetch } from '../lib/api';
 
-type LoanType = 'home_loan' | 'personal_loan' | 'car_loan' | 'education_loan' | 'gold_loan' | 'other';
+type LoanType = 'home_loan' | 'personal_loan' | 'car_loan' | 'education_loan' | 'gold_loan' | 'credit_card' | 'other';
 
 interface Loan {
   id: number;
@@ -15,6 +15,7 @@ interface Loan {
   emi_amount: number;
   interest_rate: number | null;
   months_remaining: number | null;
+  emi_date: number | null;
   contributor_id: number;
   contributor_name: string;
 }
@@ -34,6 +35,7 @@ interface LoanFormState {
   emi_amount: number;
   interest_rate: number | '';
   months_remaining: number | '';
+  emi_date: number | '';
   contributor_id: number;
 }
 
@@ -43,6 +45,7 @@ const LOAN_TYPES: { value: LoanType; label: string; emoji: string }[] = [
   { value: 'car_loan', label: 'Car Loan', emoji: '🚗' },
   { value: 'education_loan', label: 'Education Loan', emoji: '📚' },
   { value: 'gold_loan', label: 'Gold Loan', emoji: '🪙' },
+  { value: 'credit_card', label: 'Credit Card', emoji: '💳' },
   { value: 'other', label: 'Other', emoji: '📋' },
 ];
 
@@ -66,6 +69,7 @@ function emptyForm(defaultContributorId: number): LoanFormState {
     emi_amount: 0,
     interest_rate: '',
     months_remaining: '',
+    emi_date: '',
     contributor_id: defaultContributorId,
   };
 }
@@ -80,8 +84,15 @@ function loanToForm(loan: Loan): LoanFormState {
     emi_amount: loan.emi_amount,
     interest_rate: loan.interest_rate ?? '',
     months_remaining: loan.months_remaining ?? '',
+    emi_date: loan.emi_date ?? '',
     contributor_id: loan.contributor_id,
   };
+}
+
+function ordinal(n: number): string {
+  const s = ['th', 'st', 'nd', 'rd'];
+  const v = n % 100;
+  return n + (s[(v - 20) % 10] ?? s[v] ?? s[0]);
 }
 
 // ── Loan Card ──────────────────────────────────────────────────────────────────
@@ -99,6 +110,14 @@ function LoanCard({ loan, canEdit, onEdit, onDelete }: LoanCardProps) {
     loan.principal_amount > 0
       ? Math.min(100, Math.max(0, ((loan.principal_amount - loan.outstanding_amount) / loan.principal_amount) * 100))
       : 0;
+
+  // Reducing-balance breakdown for the current month
+  const emiBreakdown = (() => {
+    if (!loan.interest_rate || loan.interest_rate <= 0 || loan.outstanding_amount <= 0) return null;
+    const interest = loan.outstanding_amount * (loan.interest_rate / 100 / 12);
+    const principal = Math.max(0, loan.emi_amount - interest);
+    return { interest, principal };
+  })();
 
   return (
     <div className="bg-white rounded-xl shadow-[0_4px_12px_rgba(27,58,92,0.12)] p-6 border border-[#c3c6cf]/30 flex flex-col gap-6">
@@ -151,22 +170,72 @@ function LoanCard({ loan, canEdit, onEdit, onDelete }: LoanCardProps) {
           <p style={{ fontFamily: "'Inter', sans-serif" }} className="text-base font-medium text-[#191c1e]">{loan.lender ?? '—'}</p>
         </div>
         <div>
+          <p style={{ fontFamily: "'Inter', sans-serif" }} className="text-xs font-semibold tracking-widest text-[#43474e] uppercase mb-1">EMI Date</p>
+          <p style={{ fontFamily: "'Inter', sans-serif" }} className="text-base font-medium text-[#191c1e]">
+            {loan.emi_date != null ? `${ordinal(loan.emi_date)} of each month` : '—'}
+          </p>
+        </div>
+        <div>
           <p style={{ fontFamily: "'Inter', sans-serif" }} className="text-xs font-semibold tracking-widest text-[#43474e] uppercase mb-1">Payer</p>
           <p style={{ fontFamily: "'Inter', sans-serif" }} className="text-base font-medium text-[#191c1e]">{loan.contributor_name}</p>
         </div>
         <div>
-          <p style={{ fontFamily: "'Inter', sans-serif" }} className="text-xs font-semibold tracking-widest text-[#43474e] uppercase mb-1">Months Remaining</p>
+          <p style={{ fontFamily: "'Inter', sans-serif" }} className="text-xs font-semibold tracking-widest text-[#43474e] uppercase mb-1">Loan Ends</p>
           {loan.months_remaining === null || loan.months_remaining === undefined ? (
             <p style={{ fontFamily: "'Inter', sans-serif" }} className="text-base font-medium text-[#191c1e]">—</p>
           ) : loan.months_remaining === 0 ? (
             <p style={{ fontFamily: "'Inter', sans-serif" }} className="text-base font-semibold text-[#ba1a1a]">Due</p>
-          ) : (
-            <p style={{ fontFamily: "'Inter', sans-serif" }} className={`text-base font-semibold ${loan.months_remaining <= 6 ? 'text-[#ba1a1a]' : loan.months_remaining <= 12 ? 'text-[#d97706]' : 'text-[#16a34a]'}`}>
-              {loan.months_remaining} month{loan.months_remaining !== 1 ? 's' : ''}
-            </p>
-          )}
+          ) : (() => {
+            const endDate = new Date();
+            endDate.setMonth(endDate.getMonth() + loan.months_remaining);
+            const formatted = endDate.toLocaleDateString('en-IN', { month: 'short', year: 'numeric' });
+            return (
+              <p style={{ fontFamily: "'Inter', sans-serif" }} className={`text-base font-semibold ${loan.months_remaining <= 6 ? 'text-[#ba1a1a]' : loan.months_remaining <= 12 ? 'text-[#d97706]' : 'text-[#16a34a]'}`}>
+                {formatted}
+              </p>
+            );
+          })()}
         </div>
       </div>
+
+      {/* EMI breakdown */}
+      {emiBreakdown && (
+        <div className="bg-[#f2f4f6] rounded-lg px-4 py-3 flex flex-col gap-2">
+          <p style={{ fontFamily: "'Inter', sans-serif" }} className="text-xs font-semibold tracking-widest text-[#43474e] uppercase">
+            This Month's EMI Split
+          </p>
+          <div className="flex gap-4">
+            <div className="flex-1">
+              <p style={{ fontFamily: "'Inter', sans-serif" }} className="text-xs text-[#43474e] mb-0.5">Principal</p>
+              <p style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }} className="text-base font-semibold text-[#16a34a]">
+                {formatINR(Math.round(emiBreakdown.principal))}
+              </p>
+            </div>
+            <div className="w-px bg-[#c3c6cf]/50" />
+            <div className="flex-1">
+              <p style={{ fontFamily: "'Inter', sans-serif" }} className="text-xs text-[#43474e] mb-0.5">Interest</p>
+              <p style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }} className="text-base font-semibold text-[#ba1a1a]">
+                {formatINR(Math.round(emiBreakdown.interest))}
+              </p>
+            </div>
+            <div className="w-px bg-[#c3c6cf]/50" />
+            <div className="flex-1">
+              <p style={{ fontFamily: "'Inter', sans-serif" }} className="text-xs text-[#43474e] mb-0.5">% to Principal</p>
+              <p style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }} className="text-base font-semibold text-[#191c1e]">
+                {loan.emi_amount > 0 ? ((emiBreakdown.principal / loan.emi_amount) * 100).toFixed(1) : '0'}%
+              </p>
+            </div>
+          </div>
+          {/* Split bar */}
+          <div className="w-full h-1.5 bg-[#e0e3e5] rounded-full overflow-hidden flex">
+            <div
+              className="h-full bg-[#16a34a] rounded-l-full"
+              style={{ width: `${loan.emi_amount > 0 ? (emiBreakdown.principal / loan.emi_amount) * 100 : 0}%` }}
+            />
+            <div className="h-full bg-[#ba1a1a] flex-1 rounded-r-full" />
+          </div>
+        </div>
+      )}
 
       {/* Progress */}
       <div>
@@ -327,20 +396,38 @@ function LoanModal({ form, setForm, isEdit, contributors, isAdmin, isPending, is
             </div>
           </div>
 
-          {/* Months remaining */}
-          <div className="flex flex-col gap-1.5">
-            <label style={{ fontFamily: "'Inter', sans-serif" }} className="text-xs font-semibold tracking-widest text-[#43474e] uppercase">
-              Months Remaining
-            </label>
-            <input
-              type="number"
-              min={0}
-              value={form.months_remaining}
-              onChange={(e) => set('months_remaining', e.target.value === '' ? '' : Number(e.target.value))}
-              placeholder="e.g. 120"
-              style={{ fontFamily: "'Inter', sans-serif" }}
-              className="border border-[#c3c6cf] rounded-lg px-4 py-2.5 text-base text-[#191c1e] focus:outline-none focus:border-[#1B3A5C] placeholder:text-[#43474e]/40"
-            />
+          {/* Months remaining + EMI date */}
+          <div className="grid grid-cols-2 gap-4">
+            <div className="flex flex-col gap-1.5">
+              <label style={{ fontFamily: "'Inter', sans-serif" }} className="text-xs font-semibold tracking-widest text-[#43474e] uppercase">
+                Months Remaining
+              </label>
+              <input
+                type="number"
+                min={0}
+                value={form.months_remaining}
+                onChange={(e) => set('months_remaining', e.target.value === '' ? '' : Number(e.target.value))}
+                placeholder="e.g. 120"
+                style={{ fontFamily: "'Inter', sans-serif" }}
+                className="border border-[#c3c6cf] rounded-lg px-4 py-2.5 text-base text-[#191c1e] focus:outline-none focus:border-[#1B3A5C] placeholder:text-[#43474e]/40"
+              />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <label style={{ fontFamily: "'Inter', sans-serif" }} className="text-xs font-semibold tracking-widest text-[#43474e] uppercase">
+                EMI Date
+              </label>
+              <select
+                value={form.emi_date}
+                onChange={(e) => set('emi_date', e.target.value === '' ? '' : Number(e.target.value))}
+                style={{ fontFamily: "'Inter', sans-serif" }}
+                className="border border-[#c3c6cf] rounded-lg px-4 py-2.5 text-base text-[#191c1e] focus:outline-none focus:border-[#1B3A5C] bg-white"
+              >
+                <option value="">Not set</option>
+                {Array.from({ length: 31 }, (_, i) => i + 1).map((d) => (
+                  <option key={d} value={d}>{ordinal(d)} of month</option>
+                ))}
+              </select>
+            </div>
           </div>
 
           {/* Contributor (admin only) */}
@@ -402,6 +489,26 @@ export default function Liabilities() {
   const [showModal, setShowModal] = useState(false);
   const [editingLoan, setEditingLoan] = useState<Loan | null>(null);
   const [form, setForm] = useState<LoanFormState>(emptyForm(user?.id ?? 0));
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
+  const [emiNotice, setEmiNotice] = useState<{ id: number; name: string; principal: number; interest: number }[]>([]);
+
+  const toggleGroup = (type: LoanType) =>
+    setOpenGroups((prev) => ({ ...prev, [type]: prev[type] === false ? true : false }));
+
+  const processEmisMutation = useMutation({
+    mutationFn: () => apiFetch<{ applied: { id: number; name: string; principal: number; interest: number }[] }>('/loans/process-emis', { method: 'POST' }),
+    onSuccess: (data) => {
+      if (data.applied.length > 0) {
+        setEmiNotice(data.applied);
+        invalidate();
+      }
+    },
+  });
+
+  useEffect(() => {
+    processEmisMutation.mutate();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const { data: loans = [], isLoading } = useQuery<Loan[]>({
     queryKey: ['loans'],
@@ -463,6 +570,7 @@ export default function Liabilities() {
       emi_amount: form.emi_amount,
       interest_rate: form.interest_rate !== '' ? form.interest_rate : undefined,
       months_remaining: form.months_remaining !== '' ? form.months_remaining : undefined,
+      emi_date: form.emi_date !== '' ? form.emi_date : undefined,
       contributor_id: form.contributor_id,
     };
     if (editingLoan) {
@@ -479,6 +587,10 @@ export default function Liabilities() {
 
   const totalOutstanding = loans.reduce((s, l) => s + l.outstanding_amount, 0);
   const totalEmi = loans.reduce((s, l) => s + l.emi_amount, 0);
+
+  const loansByType = LOAN_TYPES
+    .map((t) => ({ ...t, loans: loans.filter((l) => l.loan_type === t.value) }))
+    .filter((g) => g.loans.length > 0);
 
   const isPending = createMutation.isPending || updateMutation.isPending;
   const isError = createMutation.isError || updateMutation.isError;
@@ -518,6 +630,34 @@ export default function Liabilities() {
             What do I owe?
           </p>
         </header>
+
+        {/* EMI auto-applied notice */}
+        {emiNotice.length > 0 && (
+          <div className="bg-[#e6f4ea] border border-[#16a34a]/30 rounded-xl px-5 py-4 flex items-start justify-between gap-4">
+            <div className="flex items-start gap-3">
+              <span className="material-symbols-outlined text-[#16a34a] text-[20px] mt-0.5 flex-shrink-0">check_circle</span>
+              <div className="flex flex-col gap-2">
+                <p style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }} className="text-sm font-semibold text-[#14532d]">
+                  {emiNotice.length === 1 ? '1 EMI applied automatically' : `${emiNotice.length} EMIs applied automatically`}
+                </p>
+                {emiNotice.map((l) => (
+                  <div key={l.id} style={{ fontFamily: "'Inter', sans-serif" }} className="text-sm text-[#166534]">
+                    <span className="font-medium">{l.name}</span>
+                    {' — '}
+                    Principal {formatINR(l.principal)}
+                    {l.interest > 0 && <span className="text-[#166534]/70"> · Interest {formatINR(l.interest)}</span>}
+                  </div>
+                ))}
+              </div>
+            </div>
+            <button
+              onClick={() => setEmiNotice([])}
+              className="text-[#166534] hover:text-[#14532d] transition-colors flex-shrink-0 mt-0.5"
+            >
+              <span className="material-symbols-outlined text-[20px]">close</span>
+            </button>
+          </div>
+        )}
 
         {/* Summary strip */}
         <section className="bg-white rounded-xl shadow-[0_4px_12px_rgba(27,58,92,0.12)] p-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-6 border border-[#c3c6cf]/30">
@@ -582,17 +722,72 @@ export default function Liabilities() {
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              {loans.map((loan) => {
-                const canEdit = isAdmin || loan.contributor_id === user?.id;
+            <div className="flex flex-col gap-4">
+              {loansByType.map(({ value, label, emoji, loans: groupLoans }) => {
+                const isOpen = openGroups[value] !== false;
+                const groupOutstanding = groupLoans.reduce((s, l) => s + l.outstanding_amount, 0);
+                const groupEmi = groupLoans.reduce((s, l) => s + l.emi_amount, 0);
                 return (
-                  <LoanCard
-                    key={loan.id}
-                    loan={loan}
-                    canEdit={canEdit}
-                    onEdit={() => openEdit(loan)}
-                    onDelete={() => handleDelete(loan)}
-                  />
+                  <div key={value} className="rounded-xl border border-[#c3c6cf]/30 overflow-hidden shadow-[0_2px_8px_rgba(27,58,92,0.08)]">
+                    {/* Accordion header */}
+                    <button
+                      type="button"
+                      onClick={() => toggleGroup(value)}
+                      className="w-full flex items-center justify-between px-6 py-5 bg-white hover:bg-[#f7f9fb] transition-colors"
+                    >
+                      <div className="flex items-center gap-3">
+                        <span className="text-2xl">{emoji}</span>
+                        <span style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }} className="text-lg font-semibold text-[#191c1e]">
+                          {label}
+                        </span>
+                        <span style={{ fontFamily: "'Inter', sans-serif" }} className="bg-[#1B3A5C]/10 text-[#1B3A5C] text-xs font-semibold px-2.5 py-1 rounded-full">
+                          {groupLoans.length} {groupLoans.length === 1 ? 'loan' : 'loans'}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-6">
+                        <div className="text-right hidden sm:block">
+                          <p style={{ fontFamily: "'Inter', sans-serif" }} className="text-xs font-semibold tracking-widest text-[#43474e] uppercase mb-0.5">
+                            EMI / month
+                          </p>
+                          <p style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }} className="text-sm font-semibold text-[#191c1e]">
+                            {formatINR(groupEmi)}
+                          </p>
+                        </div>
+                        <div className="text-right">
+                          <p style={{ fontFamily: "'Inter', sans-serif" }} className="text-xs font-semibold tracking-widest text-[#43474e] uppercase mb-0.5">
+                            Outstanding
+                          </p>
+                          <p style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }} className="text-base font-semibold text-[#002444]">
+                            {formatINR(groupOutstanding)}
+                          </p>
+                        </div>
+                        <span
+                          className="material-symbols-outlined text-[#43474e] transition-transform duration-200"
+                          style={{ transform: isOpen ? 'rotate(180deg)' : 'rotate(0deg)' }}
+                        >
+                          expand_more
+                        </span>
+                      </div>
+                    </button>
+
+                    {/* Accordion body */}
+                    {isOpen && (
+                      <div className="border-t border-[#c3c6cf]/30 bg-[#f7f9fb] p-5 flex flex-col gap-4">
+                        {groupLoans.map((loan) => {
+                          const canEdit = isAdmin || loan.contributor_id === user?.id;
+                          return (
+                            <LoanCard
+                              key={loan.id}
+                              loan={loan}
+                              canEdit={canEdit}
+                              onEdit={() => openEdit(loan)}
+                              onDelete={() => handleDelete(loan)}
+                            />
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
                 );
               })}
             </div>

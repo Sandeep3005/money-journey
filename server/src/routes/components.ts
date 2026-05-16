@@ -15,6 +15,7 @@ const ComponentSchema = z.object({
   instrument_type: z.string().min(1).max(100),
   instrument_id: z.string().max(200).optional(),
   current_amount: z.number().min(0),
+  monthly_sip: z.number().min(0).optional(),
   start_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   maturity_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   nominee_applicable: z.boolean(),
@@ -78,13 +79,13 @@ router.post('/', (req, res) => {
   const result = db.prepare(`
     INSERT INTO components
       (journey_id, contributor_id, instrument_name, instrument_type, instrument_id,
-       current_amount, start_date, maturity_date,
+       current_amount, monthly_sip, start_date, maturity_date,
        nominee_applicable, nominee_status, nominee_name, nominee_relationship)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `).run(
     data.journey_id, data.contributor_id, data.instrument_name, data.instrument_type,
-    data.instrument_id ?? null, data.current_amount, data.start_date ?? null,
-    data.maturity_date ?? null, data.nominee_applicable ? 1 : 0,
+    data.instrument_id ?? null, data.current_amount, data.monthly_sip ?? 0,
+    data.start_date ?? null, data.maturity_date ?? null, data.nominee_applicable ? 1 : 0,
     data.nominee_status, data.nominee_name ?? null, data.nominee_relationship ?? null
   );
   const newComponent = db.prepare('SELECT * FROM components WHERE id = ?').get(result.lastInsertRowid) as DbComponent;
@@ -118,6 +119,7 @@ router.patch('/:id', (req, res) => {
       instrument_type = COALESCE(?, instrument_type),
       instrument_id = COALESCE(?, instrument_id),
       current_amount = COALESCE(?, current_amount),
+      monthly_sip = COALESCE(?, monthly_sip),
       start_date = COALESCE(?, start_date),
       maturity_date = COALESCE(?, maturity_date),
       nominee_applicable = COALESCE(?, nominee_applicable),
@@ -128,7 +130,8 @@ router.patch('/:id', (req, res) => {
     WHERE id = ?
   `).run(
     data.instrument_name ?? null, data.instrument_type ?? null, data.instrument_id ?? null,
-    data.current_amount ?? null, data.start_date ?? null, data.maturity_date ?? null,
+    data.current_amount ?? null, data.monthly_sip ?? null, data.start_date ?? null,
+    data.maturity_date ?? null,
     data.nominee_applicable !== undefined ? (data.nominee_applicable ? 1 : 0) : null,
     data.nominee_status ?? null, data.nominee_name ?? null, data.nominee_relationship ?? null,
     component.id

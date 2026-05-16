@@ -26,6 +26,7 @@ import efComponentsRouter from './routes/ef-components.js';
 import lifeInsuranceRouter from './routes/life-insurance.js';
 import healthInsuranceRouter from './routes/health-insurance.js';
 import dashboardRouter from './routes/dashboard.js';
+import planRouter from './routes/plan.js';
 
 const app = express();
 const PORT = process.env.PORT ?? 3000;
@@ -65,6 +66,7 @@ app.use('/api/ef-components', efComponentsRouter);
 app.use('/api/life-insurance', lifeInsuranceRouter);
 app.use('/api/health-insurance', healthInsuranceRouter);
 app.use('/api/dashboard', dashboardRouter);
+app.use('/api/plan', planRouter);
 
 // ── Serve React SPA ───────────────────────────────────────────────────────────
 // Static files from ./public (Express serves Vite build output, D-09)

@@ -16,7 +16,9 @@ const WishSchema = z.object({
   target_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   interest_rate: z.number().min(0).max(100).optional(),
   monthly_debit_date: z.number().int().min(1).max(31).optional(),
+  check_on_track: z.union([z.literal(0), z.literal(1)]).optional(),
   sort_order: z.number().int().min(0).optional(),
+  contributor_id: z.number().int().positive().nullable().optional(),
 });
 
 const ReorderSchema = z.object({
@@ -26,9 +28,14 @@ const ReorderSchema = z.object({
   })).min(1),
 });
 
-// GET /api/wishes — all wishes, shared household view
+// GET /api/wishes — all wishes with contributor name
 router.get('/', (_req, res) => {
-  const wishes = db.prepare('SELECT * FROM wishes ORDER BY sort_order ASC, id ASC').all() as DbWish[];
+  const wishes = db.prepare(`
+    SELECT w.*, c.name AS contributor_name
+    FROM wishes w
+    LEFT JOIN contributors c ON c.id = w.contributor_id
+    ORDER BY w.sort_order ASC, w.id ASC
+  `).all();
   res.json(wishes);
 });
 
@@ -72,14 +79,19 @@ router.post('/', (req, res) => {
   const sort_order = data.sort_order ?? maxRow.m + 1;
 
   const result = db.prepare(`
-    INSERT INTO wishes (name, target_amount, monthly_saving, current_amount, target_date, interest_rate, monthly_debit_date, sort_order)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO wishes (name, target_amount, monthly_saving, current_amount, target_date, interest_rate, monthly_debit_date, check_on_track, sort_order, contributor_id)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `).run(
     data.name, data.target_amount, data.monthly_saving,
     data.current_amount, data.target_date ?? null,
-    data.interest_rate ?? null, data.monthly_debit_date ?? null, sort_order
+    data.interest_rate ?? null, data.monthly_debit_date ?? null, data.check_on_track ?? 1, sort_order,
+    data.contributor_id ?? null
   );
-  const newWish = db.prepare('SELECT * FROM wishes WHERE id = ?').get(result.lastInsertRowid) as DbWish;
+  const newWish = db.prepare(`
+    SELECT w.*, c.name AS contributor_name
+    FROM wishes w LEFT JOIN contributors c ON c.id = w.contributor_id
+    WHERE w.id = ?
+  `).get(result.lastInsertRowid);
   res.status(201).json(newWish);
 });
 
@@ -97,6 +109,9 @@ router.patch('/:id', (req, res) => {
     return;
   }
   const data = parseResult.data;
+  // contributor_id: undefined = don't touch; null = clear to household; number = assign
+  const contributorUpdate = data.contributor_id !== undefined ? data.contributor_id : wish.contributor_id;
+
   db.prepare(`
     UPDATE wishes SET
       name               = COALESCE(?, name),
@@ -106,16 +121,23 @@ router.patch('/:id', (req, res) => {
       target_date        = COALESCE(?, target_date),
       interest_rate      = COALESCE(?, interest_rate),
       monthly_debit_date = COALESCE(?, monthly_debit_date),
+      check_on_track     = COALESCE(?, check_on_track),
       sort_order         = COALESCE(?, sort_order),
+      contributor_id     = ?,
       updated_at         = datetime('now')
     WHERE id = ?
   `).run(
     data.name ?? null, data.target_amount ?? null, data.monthly_saving ?? null,
     data.current_amount ?? null, data.target_date ?? null,
-    data.interest_rate ?? null, data.monthly_debit_date ?? null, data.sort_order ?? null,
-    wish.id
+    data.interest_rate ?? null, data.monthly_debit_date ?? null,
+    data.check_on_track ?? null, data.sort_order ?? null,
+    contributorUpdate, wish.id
   );
-  const updated = db.prepare('SELECT * FROM wishes WHERE id = ?').get(wish.id) as DbWish;
+  const updated = db.prepare(`
+    SELECT w.*, c.name AS contributor_name
+    FROM wishes w LEFT JOIN contributors c ON c.id = w.contributor_id
+    WHERE w.id = ?
+  `).get(wish.id);
   res.json(updated);
 });
 

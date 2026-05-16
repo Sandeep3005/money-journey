@@ -4,9 +4,13 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "predev": "node ../backup-db.cjs",
     "dev": "tsx watch src/index.ts",
     "build": "tsc",
-    "start": "node dist/index.js"
+    "start": "node dist/index.js",
+    "db:backup": "node ../backup-db.cjs",
+    "db:restore": "node ../backup-db.cjs restore",
+    "db:list": "node ../backup-db.cjs list"
   },
   "dependencies": {
     "bcrypt": "6.0.0",

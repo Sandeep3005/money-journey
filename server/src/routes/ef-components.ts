@@ -10,7 +10,9 @@ router.use(requireAuth);
 const EFComponentSchema = z.object({
   contributor_id: z.number().int().positive(),
   instrument_type: z.enum(['savings_account', 'fd', 'liquid_mf', 'other']),
+  institution_name: z.string().max(200).optional(),
   current_amount: z.number().min(0),
+  maturity_amount: z.number().min(0).optional(),
   maturity_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
   nominee_applicable: z.boolean(),
   nominee_name: z.string().max(200).optional(),
@@ -43,12 +45,12 @@ router.post('/', (req, res) => {
   }
   const result = db.prepare(`
     INSERT INTO ef_components
-      (contributor_id, instrument_type, current_amount, maturity_date,
+      (contributor_id, instrument_type, institution_name, current_amount, maturity_amount, maturity_date,
        nominee_applicable, nominee_name, nominee_relationship)
-    VALUES (?, ?, ?, ?, ?, ?, ?)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
   `).run(
-    data.contributor_id, data.instrument_type, data.current_amount,
-    data.maturity_date ?? null, data.nominee_applicable ? 1 : 0,
+    data.contributor_id, data.instrument_type, data.institution_name ?? null, data.current_amount,
+    data.maturity_amount ?? null, data.maturity_date ?? null, data.nominee_applicable ? 1 : 0,
     data.nominee_name ?? null, data.nominee_relationship ?? null
   );
   const newRow = db.prepare(`${WITH_CONTRIBUTOR} WHERE ec.id = ?`).get(result.lastInsertRowid);
@@ -76,7 +78,9 @@ router.patch('/:id', (req, res) => {
   db.prepare(`
     UPDATE ef_components SET
       instrument_type      = COALESCE(?, instrument_type),
+      institution_name     = COALESCE(?, institution_name),
       current_amount       = COALESCE(?, current_amount),
+      maturity_amount      = COALESCE(?, maturity_amount),
       maturity_date        = COALESCE(?, maturity_date),
       nominee_applicable   = COALESCE(?, nominee_applicable),
       nominee_name         = COALESCE(?, nominee_name),
@@ -84,8 +88,8 @@ router.patch('/:id', (req, res) => {
       updated_at           = datetime('now')
     WHERE id = ?
   `).run(
-    data.instrument_type ?? null, data.current_amount ?? null,
-    data.maturity_date ?? null,
+    data.instrument_type ?? null, data.institution_name ?? null, data.current_amount ?? null,
+    data.maturity_amount ?? null, data.maturity_date ?? null,
     data.nominee_applicable !== undefined ? (data.nominee_applicable ? 1 : 0) : null,
     data.nominee_name ?? null, data.nominee_relationship ?? null,
     row.id

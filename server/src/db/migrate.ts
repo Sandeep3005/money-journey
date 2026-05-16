@@ -57,12 +57,24 @@ export function runMigrations(): void {
     if (!applied.has(file)) {
       const sql = fs.readFileSync(path.join(migrationsDir, file), 'utf8');
 
-      // Wrap in a transaction: if db.exec(sql) throws, the filename is NOT inserted
-      // and the migration will be retried on next startup (T-02-03 idempotency).
+      // Some migrations (e.g. table recreation) need foreign keys disabled.
+      // SQLite does not allow PRAGMA foreign_keys changes inside a transaction,
+      // so we detect a special marker comment and handle it outside the transaction.
+      const needsFKOff = sql.includes('PRAGMA:foreign_keys_off');
+      const cleanSql = sql.replace(/--\s*PRAGMA:foreign_keys_off\s*/g, '');
+
+      if (needsFKOff) {
+        db.pragma('foreign_keys = OFF');
+      }
+
       db.transaction(() => {
-        db.exec(sql);
+        db.exec(cleanSql);
         db.prepare('INSERT INTO _migrations (filename) VALUES (?)').run(file);
       })();
+
+      if (needsFKOff) {
+        db.pragma('foreign_keys = ON');
+      }
 
       console.log(`[migrate] Applied: ${file}`);
     }

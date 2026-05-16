@@ -29,23 +29,8 @@ import Income from '../pages/Income';
 import Liabilities from '../pages/Liabilities';
 import Wishes from '../pages/Wishes';
 import Investments from '../pages/Investments';
+import Plan from '../pages/Plan';
 import NotFound from '../pages/NotFound';
-
-/** Placeholder rendered for sections not yet implemented */
-function ComingSoon({ title }: { title: string }) {
-  return (
-    <div className="min-h-[60vh] flex items-center justify-center">
-      <div className="text-center">
-        <p style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }} className="text-2xl font-semibold text-[#1B3A5C]">
-          {title}
-        </p>
-        <p style={{ fontFamily: "'Inter', sans-serif" }} className="text-[#43474e] mt-2 text-base">
-          Coming soon
-        </p>
-      </div>
-    </div>
-  );
-}
 
 /** Setup status response from GET /api/setup/status */
 interface SetupStatus {
@@ -139,7 +124,7 @@ export const router = createBrowserRouter([
       { path: 'liabilities', element: <Liabilities /> },
       { path: 'wishes', element: <Wishes /> },
       { path: 'investments', element: <Investments /> },
-      { path: 'plan', element: <ComingSoon title="Plan" /> },
+      { path: 'plan', element: <Plan /> },
     ],
   },
 

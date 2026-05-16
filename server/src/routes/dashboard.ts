@@ -47,10 +47,13 @@ router.get('/', (req, res) => {
   const totalInvestments = journeys.reduce((s, j) => s + j.current_total, 0);
 
   // ── Emergency fund ────────────────────────────────────────────────────────────
-  const ef = db.prepare('SELECT current_amount, target_amount FROM emergency_fund WHERE id = 1').get() as {
-    current_amount: number;
+  const efRow = db.prepare('SELECT target_amount FROM emergency_fund WHERE id = 1').get() as {
     target_amount: number;
   };
+  const { ef_current } = db.prepare(
+    'SELECT COALESCE(SUM(current_amount), 0) AS ef_current FROM ef_components'
+  ).get() as { ef_current: number };
+  const ef = { target_amount: efRow.target_amount, current_amount: ef_current };
 
   // ── Loans ────────────────────────────────────────────────────────────────────
   const { total_outstanding, total_emi, loan_count } = db.prepare(`
@@ -73,7 +76,11 @@ router.get('/', (req, res) => {
     'SELECT COALESCE(SUM(monthly_saving), 0) AS total_wish_savings FROM wishes'
   ).get() as { total_wish_savings: number };
 
-  const monthly_surplus = total_income - total_emi - total_wish_savings;
+  const { total_monthly_sip } = db.prepare(
+    'SELECT COALESCE(SUM(monthly_sip), 0) AS total_monthly_sip FROM components'
+  ).get() as { total_monthly_sip: number };
+
+  const monthly_surplus = total_income - total_emi - total_wish_savings - total_monthly_sip;
 
   // ── Wishes on track ──────────────────────────────────────────────────────────
   // A wish is on-track if: projected amount (current + months_left × monthly_saving) >= target.
@@ -82,6 +89,11 @@ router.get('/', (req, res) => {
   const today = new Date();
   let wishes_on_track = 0;
   for (const w of wishes) {
+    if (w.check_on_track === 0) {
+      wishes_on_track++;
+      continue;
+    }
+    
     if (!w.target_date) {
       if (w.monthly_saving > 0) wishes_on_track++;
       continue;

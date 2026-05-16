@@ -9,13 +9,14 @@ router.use(requireAuth);
 
 const LoanSchema = z.object({
   name: z.string().min(1).max(200),
-  loan_type: z.enum(['home_loan', 'personal_loan', 'car_loan', 'education_loan', 'gold_loan', 'other']),
+  loan_type: z.enum(['home_loan', 'personal_loan', 'car_loan', 'education_loan', 'gold_loan', 'credit_card', 'other']),
   lender: z.string().max(200).optional(),
   principal_amount: z.number().min(0),
   outstanding_amount: z.number().min(0),
   emi_amount: z.number().min(0),
   interest_rate: z.number().min(0).max(100).optional(),
   months_remaining: z.number().int().min(0).optional(),
+  emi_date: z.number().int().min(1).max(31).optional(),
   contributor_id: z.number().int().positive(),
 });
 
@@ -28,6 +29,62 @@ router.get('/', (_req, res) => {
     ORDER BY l.created_at DESC
   `).all();
   res.json(loans);
+});
+
+// POST /api/loans/process-emis
+// Finds all loans where emi_date <= today and EMI hasn't been applied this calendar month yet.
+// Deducts emi_amount from outstanding_amount (floor 0) and decrements months_remaining (floor 0).
+// Safe to call multiple times — last_emi_applied_month guards against double-apply.
+router.post('/process-emis', (req, res) => {
+  const now = new Date();
+  const currentMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  const today = now.getDate();
+
+  const pending = db.prepare(`
+    SELECT * FROM loans
+    WHERE emi_date IS NOT NULL
+      AND emi_date <= ?
+      AND outstanding_amount > 0
+      AND (last_emi_applied_month IS NULL OR last_emi_applied_month != ?)
+  `).all(today, currentMonth) as DbLoan[];
+
+  const applied: { id: number; name: string; principal: number; interest: number }[] = [];
+
+  db.transaction(() => {
+    for (const loan of pending) {
+      // Reducing-balance split: interest = outstanding × monthly rate; principal = EMI − interest.
+      // If no interest rate is recorded, the full EMI goes to principal.
+      let interestPortion = 0;
+      let principalPortion = loan.emi_amount;
+      if (loan.interest_rate !== null && loan.interest_rate > 0) {
+        interestPortion = loan.outstanding_amount * (loan.interest_rate / 100 / 12);
+        principalPortion = Math.max(0, loan.emi_amount - interestPortion);
+      }
+
+      const newOutstanding = Math.max(0, loan.outstanding_amount - principalPortion);
+      const newMonths = loan.months_remaining !== null
+        ? Math.max(0, loan.months_remaining - 1)
+        : null;
+
+      db.prepare(`
+        UPDATE loans SET
+          outstanding_amount     = ?,
+          months_remaining       = ?,
+          last_emi_applied_month = ?,
+          updated_at             = datetime('now')
+        WHERE id = ?
+      `).run(newOutstanding, newMonths, currentMonth, loan.id);
+
+      applied.push({
+        id: loan.id,
+        name: loan.name,
+        principal: Math.round(principalPortion),
+        interest: Math.round(interestPortion),
+      });
+    }
+  })();
+
+  res.json({ applied });
 });
 
 // GET /api/loans/:id
@@ -60,12 +117,13 @@ router.post('/', (req, res) => {
   const result = db.prepare(`
     INSERT INTO loans
       (name, loan_type, lender, principal_amount, outstanding_amount, emi_amount,
-       interest_rate, months_remaining, contributor_id)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+       interest_rate, months_remaining, emi_date, contributor_id)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `).run(
     data.name, data.loan_type, data.lender ?? null,
     data.principal_amount, data.outstanding_amount, data.emi_amount,
-    data.interest_rate ?? null, data.months_remaining ?? null, data.contributor_id
+    data.interest_rate ?? null, data.months_remaining ?? null,
+    data.emi_date ?? null, data.contributor_id
   );
   const newLoan = db.prepare('SELECT * FROM loans WHERE id = ?').get(result.lastInsertRowid) as DbLoan;
   res.status(201).json(newLoan);
@@ -99,12 +157,14 @@ router.patch('/:id', (req, res) => {
       emi_amount         = COALESCE(?, emi_amount),
       interest_rate      = COALESCE(?, interest_rate),
       months_remaining   = COALESCE(?, months_remaining),
+      emi_date           = COALESCE(?, emi_date),
       updated_at         = datetime('now')
     WHERE id = ?
   `).run(
     data.name ?? null, data.loan_type ?? null, data.lender ?? null,
     data.principal_amount ?? null, data.outstanding_amount ?? null, data.emi_amount ?? null,
     data.interest_rate ?? null, data.months_remaining ?? null,
+    data.emi_date ?? null,
     loan.id
   );
   const updated = db.prepare('SELECT * FROM loans WHERE id = ?').get(loan.id) as DbLoan;

@@ -107,7 +107,7 @@ export default function PinLogin() {
 
   return (
     <div className="min-h-screen bg-[#1B3A5C] flex items-center justify-center p-4">
-      <div className="bg-white rounded-xl shadow-[0_4px_12px_rgba(27,58,92,0.12)] w-full max-w-[480px] overflow-hidden">
+      <div className="bg-white rounded-xl shadow-[0_4px_12px_rgba(27,58,92,0.12)] w-full max-w-[560px] overflow-hidden">
 
         {/* Header */}
         <div className="px-6 pt-6 pb-5 text-center">
@@ -188,9 +188,9 @@ export default function PinLogin() {
               <label style={{ fontFamily: "'Inter', sans-serif" }} className="text-xs font-semibold tracking-widest text-[#191c1e] uppercase">
                 Enter your PIN
               </label>
-              <div className="flex items-center gap-2 relative">
+              <div className="flex items-center gap-3">
                 {/* Visible OTP boxes */}
-                <div className="flex gap-2 w-full justify-between cursor-text" onClick={focusPin}>
+                <div className="flex gap-2 flex-1 justify-between cursor-text" onClick={focusPin}>
                   {Array.from({ length: 6 }).map((_, i) => {
                     const filled = i < pin.length;
                     const active = i === pin.length;
@@ -227,7 +227,7 @@ export default function PinLogin() {
                   type="button"
                   aria-label="Toggle PIN visibility"
                   onClick={() => setPinVisible((v) => !v)}
-                  className="absolute -right-1 translate-x-full text-[#43474e] hover:text-[#1B3A5C] transition-colors p-2"
+                  className="flex-shrink-0 text-[#43474e] hover:text-[#1B3A5C] transition-colors p-2"
                 >
                   <span className="material-symbols-outlined text-xl">
                     {pinVisible ? 'visibility_off' : 'visibility'}

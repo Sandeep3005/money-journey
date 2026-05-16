@@ -81,6 +81,7 @@ export default function Dashboard() {
   const { data, isLoading } = useQuery<DashboardData>({
     queryKey: ['dashboard-v2'],
     queryFn: () => apiFetch<DashboardData>('/dashboard'),
+    staleTime: 0,
   });
 
   if (isLoading || !data) {

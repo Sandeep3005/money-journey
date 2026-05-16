@@ -26,7 +26,9 @@ interface EFComponent {
   contributor_id: number;
   contributor_name: string;
   instrument_type: 'savings_account' | 'fd' | 'liquid_mf' | 'other';
+  institution_name: string | null;
   current_amount: number;
+  maturity_amount: number | null;
   maturity_date: string | null;
   nominee_applicable: 0 | 1;
   nominee_name: string | null;
@@ -78,6 +80,7 @@ interface InvComponent {
   instrument_type: string;
   instrument_id: string | null;
   current_amount: number;
+  monthly_sip: number;
   start_date: string | null;
   maturity_date: string | null;
   nominee_applicable: 0 | 1;
@@ -92,7 +95,10 @@ interface EFConfigForm { target_months: number; monthly_expenses: number; }
 interface EFCompForm {
   contributor_id: number;
   instrument_type: 'savings_account' | 'fd' | 'liquid_mf' | 'other';
+  institution_name: string;
   current_amount: number;
+  has_maturity_amount: boolean;
+  maturity_amount: number;
   maturity_date: string;
   nominee_applicable: boolean;
   nominee_name: string;
@@ -112,7 +118,8 @@ interface JourneyForm {
 }
 interface CompForm {
   contributor_id: number; instrument_name: string; instrument_type: string; instrument_id: string;
-  current_amount: number; start_date: string; maturity_date: string;
+  current_amount: number; has_monthly_sip: boolean; monthly_sip: number;
+  start_date: string; maturity_date: string;
   nominee_applicable: boolean; nominee_name: string; nominee_relationship: string;
 }
 
@@ -132,7 +139,7 @@ const INV_INSTRUMENT_TYPES = ['Fixed Deposit (FD)', 'Mutual Fund', 'Stocks / Equ
 
 const ZERO_LI: LIForm = { contributor_id: 0, policy_name: '', insurer: '', sum_assured: 0, annual_premium: 0, premium_frequency: 'annually', start_date: '', maturity_date: '', nominee_name: '', nominee_relationship: '' };
 const ZERO_HI = (cid: number): HIForm => ({ contributor_id: cid, policy_name: '', insurer: '', sum_assured: 0, annual_premium: 0, renewal_date: '', members_input: '' });
-const ZERO_COMP = (cid: number): CompForm => ({ contributor_id: cid, instrument_name: '', instrument_type: '', instrument_id: '', current_amount: 0, start_date: '', maturity_date: '', nominee_applicable: false, nominee_name: '', nominee_relationship: '' });
+const ZERO_COMP = (cid: number): CompForm => ({ contributor_id: cid, instrument_name: '', instrument_type: '', instrument_id: '', current_amount: 0, has_monthly_sip: false, monthly_sip: 0, start_date: '', maturity_date: '', nominee_applicable: false, nominee_name: '', nominee_relationship: '' });
 
 // ── Helpers ────────────────────────────────────────────────────────────────────
 
@@ -226,12 +233,12 @@ function NomineeFields({ applicable, name, relationship, onChange }: {
         <label htmlFor="nom-chk" style={{ fontFamily: "'Inter', sans-serif" }} className="text-sm text-[#43474e]">Nominee applicable</label>
       </div>
       {applicable && (
-        <div className="flex gap-3">
-          <div className="flex-1 flex flex-col gap-1">
+        <div className="flex flex-col gap-3">
+          <div className="flex flex-col gap-1">
             <label style={{ fontFamily: "'Inter', sans-serif" }} className="text-xs text-[#43474e]">Nominee Name</label>
             <input type="text" value={name} onChange={e => onChange('nominee_name', e.target.value)} style={{ fontFamily: "'Inter', sans-serif" }} className={inputCls()} />
           </div>
-          <div className="flex-1 flex flex-col gap-1">
+          <div className="flex flex-col gap-1">
             <label style={{ fontFamily: "'Inter', sans-serif" }} className="text-xs text-[#43474e]">Relationship</label>
             <input type="text" value={relationship} onChange={e => onChange('nominee_relationship', e.target.value)} style={{ fontFamily: "'Inter', sans-serif" }} className={inputCls()} />
           </div>
@@ -295,14 +302,31 @@ function EFComponentModal({ form, setForm, isEdit, contributors, isAdmin, isPend
           </select>
         </div>
         <div className="flex flex-col gap-1">
+          <label style={{ fontFamily: "'Inter', sans-serif" }} className="text-sm text-[#43474e]">Bank / Institution Name</label>
+          <input type="text" placeholder="e.g. HDFC Bank" value={form.institution_name} onChange={e => set('institution_name', e.target.value)} style={{ fontFamily: "'Inter', sans-serif" }} className={inputCls()} />
+        </div>
+        <div className="flex flex-col gap-1">
           <label style={{ fontFamily: "'Inter', sans-serif" }} className="text-sm text-[#43474e]">Current Amount (₹) *</label>
           <input type="number" min={0} value={form.current_amount} onChange={e => set('current_amount', Number(e.target.value))} style={{ fontFamily: "'Inter', sans-serif" }} className={inputCls()} />
         </div>
         {form.instrument_type === 'fd' && (
-          <div className="flex flex-col gap-1">
-            <label style={{ fontFamily: "'Inter', sans-serif" }} className="text-sm text-[#43474e]">Maturity Date</label>
-            <input type="date" value={form.maturity_date} onChange={e => set('maturity_date', e.target.value)} style={{ fontFamily: "'Inter', sans-serif" }} className={inputCls()} />
-          </div>
+          <>
+            <div className="flex flex-col gap-1">
+              <label style={{ fontFamily: "'Inter', sans-serif" }} className="text-sm text-[#43474e]">Maturity Date</label>
+              <input type="date" value={form.maturity_date} onChange={e => set('maturity_date', e.target.value)} style={{ fontFamily: "'Inter', sans-serif" }} className={inputCls()} />
+            </div>
+            <div className="flex items-center gap-2">
+              <input type="checkbox" id="mat-amt-chk" checked={form.has_maturity_amount} onChange={e => set('has_maturity_amount', e.target.checked)}
+                className="w-4 h-4 accent-[#1B3A5C]" />
+              <label htmlFor="mat-amt-chk" style={{ fontFamily: "'Inter', sans-serif" }} className="text-sm text-[#43474e]">Has maturity amount?</label>
+            </div>
+            {form.has_maturity_amount && (
+              <div className="flex flex-col gap-1">
+                <label style={{ fontFamily: "'Inter', sans-serif" }} className="text-sm text-[#43474e]">Maturity Amount (₹) *</label>
+                <input type="number" min={0} value={form.maturity_amount} onChange={e => set('maturity_amount', Number(e.target.value))} style={{ fontFamily: "'Inter', sans-serif" }} className={inputCls()} />
+              </div>
+            )}
+          </>
         )}
         <NomineeFields
           applicable={form.nominee_applicable} name={form.nominee_name} relationship={form.nominee_relationship}
@@ -310,7 +334,7 @@ function EFComponentModal({ form, setForm, isEdit, contributors, isAdmin, isPend
         />
       </div>
       {isError && <p style={{ fontFamily: "'Inter', sans-serif" }} className="text-sm text-[#ba1a1a]">Failed to save.</p>}
-      <ModalActions onSave={onSave} onClose={onClose} isPending={isPending} disabled={form.current_amount <= 0} />
+      <ModalActions onSave={onSave} onClose={onClose} isPending={isPending} disabled={form.current_amount <= 0 || (form.instrument_type === 'fd' && form.has_maturity_amount && form.maturity_amount <= 0)} />
     </ModalWrap>
   );
 }
@@ -325,8 +349,14 @@ function EFComponentCard({ comp, canEdit, onEdit, onDelete }: {
     <div className={`bg-white rounded-xl p-5 shadow-[0_4px_12px_rgba(27,58,92,0.08)] border ${nomFlag || fdFlag ? 'border-[#ba1a1a]/30' : 'border-[#e0e3e5]'} flex flex-col gap-3`}>
       <div className="flex justify-between items-start">
         <div>
-          <p style={{ fontFamily: "'Inter', sans-serif" }} className="text-xs font-semibold tracking-widest text-[#43474e] uppercase mb-1">{EF_LABEL[comp.instrument_type] ?? comp.instrument_type}</p>
+          <p style={{ fontFamily: "'Inter', sans-serif" }} className="text-xs font-semibold tracking-widest text-[#43474e] uppercase mb-1">
+            {EF_LABEL[comp.instrument_type] ?? comp.instrument_type}
+            {comp.institution_name ? ` • ${comp.institution_name}` : ''}
+          </p>
           <p style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }} className="text-xl font-semibold text-[#191c1e]">{formatINR(comp.current_amount)}</p>
+          {comp.maturity_amount != null && comp.maturity_amount > 0 && (
+            <p style={{ fontFamily: "'Inter', sans-serif" }} className="text-xs text-[#505f76]">Maturity: {formatINR(comp.maturity_amount)}</p>
+          )}
         </div>
         {canEdit && (
           <div className="flex gap-1">
@@ -567,6 +597,19 @@ function InvComponentModal({ form, setForm, isEdit, journeyName, contributors, i
           <label style={{ fontFamily: "'Inter', sans-serif" }} className="text-sm text-[#43474e]">Current Amount (₹) *</label>
           <input type="number" min={0} value={form.current_amount} onChange={e => set('current_amount', Number(e.target.value))} style={{ fontFamily: "'Inter', sans-serif" }} className={inputCls()} />
         </div>
+        <div className="flex flex-col gap-2">
+          <div className="flex items-center gap-2">
+            <input type="checkbox" id="sip-chk" checked={form.has_monthly_sip} onChange={e => set('has_monthly_sip', e.target.checked)}
+              className="w-4 h-4 accent-[#1B3A5C]" />
+            <label htmlFor="sip-chk" style={{ fontFamily: "'Inter', sans-serif" }} className="text-sm text-[#43474e]">This component has a monthly SIP</label>
+          </div>
+          {form.has_monthly_sip && (
+            <div className="flex flex-col gap-1">
+              <label style={{ fontFamily: "'Inter', sans-serif" }} className="text-sm text-[#43474e]">Monthly SIP Amount (₹)</label>
+              <input type="number" min={0} value={form.monthly_sip} onChange={e => set('monthly_sip', Number(e.target.value))} style={{ fontFamily: "'Inter', sans-serif" }} className={inputCls()} />
+            </div>
+          )}
+        </div>
         <div className="flex gap-3">
           {(['start_date', 'maturity_date'] as (keyof CompForm)[]).map(k => (
             <div key={k} className="flex-1 flex flex-col gap-1">
@@ -615,6 +658,7 @@ function JourneyAccordionItem({ journey, isExpanded, onToggle, contributors, isA
     qc.invalidateQueries({ queryKey: ['components', journey.id] });
     qc.invalidateQueries({ queryKey: ['inv-journeys'] });
     qc.invalidateQueries({ queryKey: ['dashboard-v2'] });
+    qc.invalidateQueries({ queryKey: ['plan'] });
   };
 
   const createComp = useMutation({
@@ -643,6 +687,8 @@ function JourneyAccordionItem({ journey, isExpanded, onToggle, contributors, isA
       instrument_type: c.instrument_type,
       instrument_id: c.instrument_id ?? '',
       current_amount: c.current_amount,
+      has_monthly_sip: c.monthly_sip > 0,
+      monthly_sip: c.monthly_sip,
       start_date: c.start_date ?? '',
       maturity_date: c.maturity_date ?? '',
       nominee_applicable: c.nominee_applicable === 1,
@@ -662,6 +708,7 @@ function JourneyAccordionItem({ journey, isExpanded, onToggle, contributors, isA
       instrument_type: compForm.instrument_type,
       instrument_id: compForm.instrument_id || undefined,
       current_amount: compForm.current_amount,
+      monthly_sip: compForm.has_monthly_sip ? compForm.monthly_sip : 0,
       start_date: compForm.start_date || undefined,
       maturity_date: compForm.maturity_date || undefined,
       nominee_applicable: compForm.nominee_applicable,
@@ -755,6 +802,11 @@ function JourneyAccordionItem({ journey, isExpanded, onToggle, contributors, isA
                             <p style={{ fontFamily: "'Inter', sans-serif" }} className="text-xs text-[#73777f]">{comp.instrument_type}{comp.instrument_id ? ` · ${comp.instrument_id}` : ''}</p>
                             <div className="flex flex-wrap gap-2 mt-1">
                               <span style={{ fontFamily: "'Inter', sans-serif" }} className="text-sm font-medium text-[#191c1e]">{formatINR(comp.current_amount)}</span>
+                              {comp.monthly_sip > 0 && (
+                                <span style={{ fontFamily: "'Inter', sans-serif" }} className="text-xs font-medium text-[#1B3A5C] bg-[#1B3A5C]/10 px-2 py-0.5 rounded">
+                                  {formatINR(comp.monthly_sip)}/mo
+                                </span>
+                              )}
                               {nomFlag && <NomineeFlagBadge />}
                               {comp.maturity_date && <span style={{ fontFamily: "'Inter', sans-serif" }} className="text-xs text-[#505f76] bg-[#f2f4f6] px-2 py-0.5 rounded">Matures: {comp.maturity_date}</span>}
                             </div>
@@ -859,7 +911,7 @@ export default function Investments() {
   const [efConfigForm, setEfConfigForm] = useState<EFConfigForm>({ target_months: 6, monthly_expenses: 0 });
   const [efCompOpen, setEfCompOpen] = useState(false);
   const [efCompEditing, setEfCompEditing] = useState<EFComponent | null>(null);
-  const [efCompForm, setEfCompForm] = useState<EFCompForm>({ contributor_id: user?.id ?? 0, instrument_type: 'savings_account', current_amount: 0, maturity_date: '', nominee_applicable: false, nominee_name: '', nominee_relationship: '' });
+  const [efCompForm, setEfCompForm] = useState<EFCompForm>({ contributor_id: user?.id ?? 0, instrument_type: 'savings_account', institution_name: '', current_amount: 0, has_maturity_amount: false, maturity_amount: 0, maturity_date: '', nominee_applicable: false, nominee_name: '', nominee_relationship: '' });
 
   // Life insurance state
   const [liModalOpen, setLiModalOpen] = useState(false);
@@ -919,17 +971,17 @@ export default function Investments() {
   });
 
   const openEFCompAdd = () => {
-    setEfCompForm({ contributor_id: isAdmin ? (contributors[0]?.id ?? user?.id ?? 0) : (user?.id ?? 0), instrument_type: 'savings_account', current_amount: 0, maturity_date: '', nominee_applicable: false, nominee_name: '', nominee_relationship: '' });
+    setEfCompForm({ contributor_id: isAdmin ? (contributors[0]?.id ?? user?.id ?? 0) : (user?.id ?? 0), instrument_type: 'savings_account', institution_name: '', current_amount: 0, has_maturity_amount: false, maturity_amount: 0, maturity_date: '', nominee_applicable: false, nominee_name: '', nominee_relationship: '' });
     setEfCompEditing(null);
     setEfCompOpen(true);
   };
   const openEFCompEdit = (c: EFComponent) => {
-    setEfCompForm({ contributor_id: c.contributor_id, instrument_type: c.instrument_type, current_amount: c.current_amount, maturity_date: c.maturity_date ?? '', nominee_applicable: c.nominee_applicable === 1, nominee_name: c.nominee_name ?? '', nominee_relationship: c.nominee_relationship ?? '' });
+    setEfCompForm({ contributor_id: c.contributor_id, instrument_type: c.instrument_type, institution_name: c.institution_name ?? '', current_amount: c.current_amount, has_maturity_amount: (c.maturity_amount ?? 0) > 0, maturity_amount: c.maturity_amount ?? 0, maturity_date: c.maturity_date ?? '', nominee_applicable: c.nominee_applicable === 1, nominee_name: c.nominee_name ?? '', nominee_relationship: c.nominee_relationship ?? '' });
     setEfCompEditing(c);
     setEfCompOpen(true);
   };
   const saveEFComp = () => {
-    const payload = { contributor_id: efCompForm.contributor_id, instrument_type: efCompForm.instrument_type, current_amount: efCompForm.current_amount, maturity_date: efCompForm.maturity_date || undefined, nominee_applicable: efCompForm.nominee_applicable, nominee_name: efCompForm.nominee_name || undefined, nominee_relationship: efCompForm.nominee_relationship || undefined };
+    const payload = { contributor_id: efCompForm.contributor_id, instrument_type: efCompForm.instrument_type, institution_name: efCompForm.institution_name || undefined, current_amount: efCompForm.current_amount, maturity_amount: efCompForm.has_maturity_amount ? efCompForm.maturity_amount : undefined, maturity_date: efCompForm.maturity_date || undefined, nominee_applicable: efCompForm.nominee_applicable, nominee_name: efCompForm.nominee_name || undefined, nominee_relationship: efCompForm.nominee_relationship || undefined };
     if (efCompEditing) { efCompUpdate.mutate({ id: efCompEditing.id, ...payload }); }
     else { efCompCreate.mutate(payload); }
   };
