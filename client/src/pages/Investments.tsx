@@ -1088,7 +1088,7 @@ export default function Investments() {
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['inv-journeys'] }); invalidateDash(); setJourneyModalOpen(false); },
   });
   const journeyUpdate = useMutation({
-    mutationFn: ({ id, ...p }: { id: number } & object) => apiFetch(`/journeys/${id}`, { method: 'PATCH', body: JSON.stringify(p) }),
+    mutationFn: ({ id, ...p }: { id: number } & Record<string, unknown>) => apiFetch(`/journeys/${id}`, { method: 'PATCH', body: JSON.stringify(p) }),
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['inv-journeys'] }); invalidateDash(); setJourneyModalOpen(false); },
   });
   const journeyDelete = useMutation({

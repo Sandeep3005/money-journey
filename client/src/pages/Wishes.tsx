@@ -270,7 +270,7 @@ interface WishModalProps {
 }
 
 function WishModal({ form, setForm, isEdit, isPending, isError, contributors, onSave, onClose }: WishModalProps) {
-  const set = (key: keyof WishFormState, value: string | number) =>
+  const set = (key: keyof WishFormState, value: string | number | boolean) =>
     setForm((prev) => ({ ...prev, [key]: value }));
 
   return (
