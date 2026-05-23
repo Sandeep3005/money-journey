@@ -7,6 +7,7 @@
  *   - Single port (3000) handles both API and SPA (D-09)
  *   - Vite dev server proxies /api to this server during local development (D-10)
  */
+import 'dotenv/config'; // must be first — loads server/.env before any other import reads process.env
 import express from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
