@@ -27,6 +27,8 @@ import lifeInsuranceRouter from './routes/life-insurance.js';
 import healthInsuranceRouter from './routes/health-insurance.js';
 import dashboardRouter from './routes/dashboard.js';
 import planRouter from './routes/plan.js';
+import trackerRouter from './routes/tracker.js';
+import { startBot } from './bot.js';
 
 const app = express();
 const PORT = process.env.PORT ?? 3000;
@@ -67,6 +69,7 @@ app.use('/api/life-insurance', lifeInsuranceRouter);
 app.use('/api/health-insurance', healthInsuranceRouter);
 app.use('/api/dashboard', dashboardRouter);
 app.use('/api/plan', planRouter);
+app.use('/api/tracker', trackerRouter);
 
 // ── Serve React SPA ───────────────────────────────────────────────────────────
 // Static files from ./public (Express serves Vite build output, D-09)
@@ -84,4 +87,6 @@ app.get('{*path}', (_req, res) => {
 // ── Start server ──────────────────────────────────────────────────────────────
 app.listen(PORT, () => {
   console.log(`Money Journey running at http://localhost:${PORT}`);
+  // Start Telegram bot after server is up — only if env vars are configured
+  startBot();
 });

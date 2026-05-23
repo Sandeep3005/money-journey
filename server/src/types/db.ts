@@ -254,6 +254,29 @@ export interface DbHealthInsurance {
   updated_at: string;
 }
 
+// ── SIP Records ───────────────────────────────────────────────────────────────
+// Mirrors the `sip_records` table — one row per component per month when invested.
+export interface DbSipRecord {
+  id: number;
+  component_id: number;
+  month: string;        // 'YYYY-MM'
+  invested_at: string;
+}
+
+// ── Telegram Messages ─────────────────────────────────────────────────────────
+// Mirrors the `telegram_messages` table — log of all incoming bot messages.
+export interface DbTelegramMessage {
+  id: number;
+  received_at: string;
+  raw_text: string;
+  status: 'processed' | 'failed';
+  reason: string | null;
+  component_id: number | null;
+  month: string | null;   // 'YYYY-MM'
+  action: 'mark' | 'undo' | null;
+  dismissed: 0 | 1;
+}
+
 // ── Express Request Augmentation ──────────────────────────────────────────────
 // Extends the Express Request type to carry `sessionUser` after requireAuth runs.
 // Route handlers can access `req.sessionUser` with full type safety (Plan 03).

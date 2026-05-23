@@ -1,0 +1,31 @@
+[     458ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://localhost:5173/node_modules/.vite/deps/react-dom_client.js?v=65e75cf0:14336
+[     488ms] [WARNING] No `HydrateFallback` element provided to render during initial hydration @ http://localhost:5173/@vite/client:509
+[     507ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5173/favicon.ico:0
+[   60553ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://localhost:5173/api/auth/login:0
+[  337895ms] [LOG] [vite] server connection lost. Polling for restart... @ http://localhost:5173/@vite/client:968
+[  465095ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://localhost:5173/node_modules/.vite/deps/react-dom_client.js?v=65e75cf0:14336
+[  465132ms] [WARNING] No `HydrateFallback` element provided to render during initial hydration @ http://localhost:5173/@vite/client:509
+[  925166ms] [LOG] [vite] server connection lost. Polling for restart... @ http://localhost:5173/@vite/client:968
+[  993410ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://localhost:5173/node_modules/.vite/deps/react-dom_client.js?v=65e75cf0:14336
+[  993431ms] [WARNING] No `HydrateFallback` element provided to render during initial hydration @ http://localhost:5173/@vite/client:509
+[ 1321656ms] [LOG] [vite] server connection lost. Polling for restart... @ http://localhost:5173/@vite/client:968
+[ 3824855ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://localhost:5173/node_modules/.vite/deps/react-dom_client.js?v=65e75cf0:14336
+[ 3824875ms] [WARNING] No `HydrateFallback` element provided to render during initial hydration @ http://localhost:5173/@vite/client:509
+[ 4503069ms] [LOG] [vite] server connection lost. Polling for restart... @ http://localhost:5173/@vite/client:968
+[16077585ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://localhost:5173/node_modules/.vite/deps/react-dom_client.js?v=65e75cf0:14336
+[16077601ms] [WARNING] No `HydrateFallback` element provided to render during initial hydration @ http://localhost:5173/@vite/client:509
+[16780821ms] [LOG] [vite] server connection lost. Polling for restart... @ http://localhost:5173/@vite/client:968
+[17583178ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://localhost:5173/node_modules/.vite/deps/react-dom_client.js?v=65e75cf0:14336
+[17583195ms] [WARNING] No `HydrateFallback` element provided to render during initial hydration @ http://localhost:5173/@vite/client:509
+[19660421ms] [LOG] [vite] server connection lost. Polling for restart... @ http://localhost:5173/@vite/client:968
+[20078412ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://localhost:5173/node_modules/.vite/deps/react-dom_client.js?v=65e75cf0:14336
+[20078429ms] [WARNING] No `HydrateFallback` element provided to render during initial hydration @ http://localhost:5173/@vite/client:509
+[20856925ms] [LOG] [vite] server connection lost. Polling for restart... @ http://localhost:5173/@vite/client:968
+[26198289ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://localhost:5173/node_modules/.vite/deps/react-dom_client.js?v=65e75cf0:14336
+[26198313ms] [WARNING] No `HydrateFallback` element provided to render during initial hydration @ http://localhost:5173/@vite/client:509
+[26743645ms] [LOG] [vite] server connection lost. Polling for restart... @ http://localhost:5173/@vite/client:968
+[36276969ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://localhost:5173/node_modules/.vite/deps/react-dom_client.js?v=65e75cf0:14336
+[36276991ms] [WARNING] No `HydrateFallback` element provided to render during initial hydration @ http://localhost:5173/@vite/client:509
+[36280115ms] [LOG] [vite] server connection lost. Polling for restart... @ http://localhost:5173/@vite/client:968
+[36335014ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://localhost:5173/node_modules/.vite/deps/react-dom_client.js?v=65e75cf0:14336
+[36335047ms] [WARNING] No `HydrateFallback` element provided to render during initial hydration @ http://localhost:5173/@vite/client:509

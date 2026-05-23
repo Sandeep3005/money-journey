@@ -13,6 +13,9 @@ services:
       - DB_PATH=/app/data/money-journey-v2.db
       - NODE_ENV=production
       - PORT=3000
+      # Telegram bot (optional) — leave blank to disable
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN:-}
+      - TELEGRAM_USER_ID=${TELEGRAM_USER_ID:-}
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://localhost:3000/api/health"]

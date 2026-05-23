@@ -5,7 +5,7 @@ import { apiFetch } from '../lib/api';
 
 // ── Types ──────────────────────────────────────────────────────────────────────
 
-type PlanTab = 'monthly' | 'advisor';
+type PlanTab = 'monthly' | 'tracker' | 'advisor';
 
 interface Journey {
   id: number;
@@ -586,6 +586,416 @@ function MonthlyInvestmentsTab({ userId, isAdmin }: { userId: number; isAdmin: b
   );
 }
 
+// ── Monthly Tracker Types ──────────────────────────────────────────────────────
+
+interface TrackerComponent {
+  id: number;
+  instrument_name: string;
+  instrument_type: string;
+  monthly_sip: number;
+  contributor_id: number;
+  contributor_name: string;
+  journey_id: number;
+  journey_name: string;
+  done: boolean;
+  invested_at: string | null;
+}
+
+interface TrackerContributor {
+  contributor_id: number;
+  contributor_name: string;
+  components: TrackerComponent[];
+}
+
+interface TrackerJourney {
+  journey_id: number;
+  journey_name: string;
+  contributors: TrackerContributor[];
+}
+
+interface TrackerSummary {
+  month: string;
+  journeys: TrackerJourney[];
+}
+
+interface TelegramLogEntry {
+  id: number;
+  received_at: string;
+  raw_text: string;
+  status: 'processed' | 'failed';
+  reason: string | null;
+  component_id: number | null;
+  month: string | null;
+  action: 'mark' | 'undo' | null;
+  dismissed: 0 | 1;
+  instrument_name: string | null;
+  instrument_type: string | null;
+  contributor_name: string | null;
+}
+
+// ── Month helpers ──────────────────────────────────────────────────────────────
+
+function toYYYYMM(date: Date): string {
+  return date.toISOString().slice(0, 7);
+}
+
+function monthLabel(yyyyMM: string): string {
+  const [year, month] = yyyyMM.split('-');
+  const d = new Date(parseInt(year), parseInt(month) - 1, 1);
+  return d.toLocaleString('en-IN', { month: 'long', year: 'numeric' });
+}
+
+function prevMonth(yyyyMM: string): string {
+  const [year, month] = yyyyMM.split('-').map(Number);
+  const d = new Date(year, month - 2, 1);
+  return toYYYYMM(d);
+}
+
+function nextMonth(yyyyMM: string): string {
+  const [year, month] = yyyyMM.split('-').map(Number);
+  const d = new Date(year, month, 1);
+  return toYYYYMM(d);
+}
+
+// ── Monthly Tracker Tab ────────────────────────────────────────────────────────
+
+function MonthlyTrackerTab({ isAdmin }: { isAdmin: boolean }) {
+  const qc = useQueryClient();
+  const currentM = toYYYYMM(new Date());
+  const [selectedMonth, setSelectedMonth] = useState(currentM);
+  const [expandedContributors, setExpandedContributors] = useState<Set<string>>(new Set());
+  const [logOpen, setLogOpen] = useState(false);
+
+  const { data, isLoading, isError } = useQuery<TrackerSummary>({
+    queryKey: ['tracker-summary', selectedMonth],
+    queryFn: () => apiFetch<TrackerSummary>(`/tracker/summary?month=${selectedMonth}`),
+  });
+
+  const { data: telegramLog = [] } = useQuery<TelegramLogEntry[]>({
+    queryKey: ['telegram-log'],
+    queryFn: () => apiFetch<TelegramLogEntry[]>('/tracker/telegram-log'),
+    refetchInterval: 30_000, // poll every 30s to catch new bot messages
+  });
+
+  const markMutation = useMutation({
+    mutationFn: ({ component_id, month, undo }: { component_id: number; month: string; undo: boolean }) =>
+      apiFetch('/tracker/mark', {
+        method: undo ? 'DELETE' : 'POST',
+        body: JSON.stringify({ component_id, month }),
+      }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ['tracker-summary', selectedMonth] });
+    },
+  });
+
+  const dismissMutation = useMutation({
+    mutationFn: (id: number) => apiFetch(`/tracker/telegram-log/${id}`, { method: 'DELETE' }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['telegram-log'] }),
+  });
+
+  const toggleContributor = (key: string) => {
+    setExpandedContributors(prev => {
+      const next = new Set(prev);
+      next.has(key) ? next.delete(key) : next.add(key);
+      return next;
+    });
+  };
+
+  const isCurrentMonth = selectedMonth === currentM;
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center py-20">
+        <span className="material-symbols-outlined text-[#1B3A5C] animate-spin text-4xl">progress_activity</span>
+      </div>
+    );
+  }
+
+  if (isError || !data) {
+    return (
+      <div className="text-center py-20">
+        <p style={{ fontFamily: "'Inter', sans-serif" }} className="text-[#ba1a1a] text-sm">Failed to load tracker data.</p>
+      </div>
+    );
+  }
+
+  const { journeys } = data;
+  const allComponents = journeys.flatMap(j => j.contributors.flatMap(c => c.components));
+  const doneCount = allComponents.filter(c => c.done).length;
+  const totalCount = allComponents.length;
+
+  return (
+    <div className="flex flex-col gap-4">
+
+      {/* Month selector */}
+      <div className="bg-white rounded-xl shadow-[0_4px_12px_rgba(27,58,92,0.08)] border border-[#e0e3e5] px-4 py-3 flex items-center justify-between">
+        <button
+          onClick={() => setSelectedMonth(prevMonth(selectedMonth))}
+          className="p-2 rounded-lg hover:bg-[#f2f4f6] text-[#43474e] transition-colors"
+        >
+          <span className="material-symbols-outlined text-[20px]">chevron_left</span>
+        </button>
+
+        <div className="text-center">
+          <p style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }} className="text-base font-semibold text-[#191c1e]">
+            {monthLabel(selectedMonth)}
+          </p>
+          <p style={{ fontFamily: "'Inter', sans-serif" }} className="text-xs text-[#73777f]">
+            {totalCount === 0 ? 'No SIP investments set' : `${doneCount} of ${totalCount} done`}
+          </p>
+        </div>
+
+        <button
+          onClick={() => setSelectedMonth(nextMonth(selectedMonth))}
+          disabled={isCurrentMonth}
+          className="p-2 rounded-lg hover:bg-[#f2f4f6] text-[#43474e] transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+        >
+          <span className="material-symbols-outlined text-[20px]">chevron_right</span>
+        </button>
+      </div>
+
+      {/* Progress bar */}
+      {totalCount > 0 && (
+        <div className="bg-white rounded-xl shadow-[0_4px_12px_rgba(27,58,92,0.08)] border border-[#e0e3e5] px-5 py-3">
+          <div className="flex justify-between items-center mb-2">
+            <span style={{ fontFamily: "'Inter', sans-serif" }} className="text-xs text-[#73777f]">Monthly Progress</span>
+            <span style={{ fontFamily: "'Inter', sans-serif" }} className="text-xs font-semibold text-[#43474e]">
+              {Math.round((doneCount / totalCount) * 100)}%
+            </span>
+          </div>
+          <div className="bg-[#e6e8ea] h-2 rounded-full overflow-hidden">
+            <div
+              className="h-full rounded-full transition-all duration-500"
+              style={{
+                width: `${(doneCount / totalCount) * 100}%`,
+                backgroundColor: doneCount === totalCount ? '#16a34a' : '#1B3A5C',
+              }}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Journey cards */}
+      {journeys.length === 0 ? (
+        <div className="bg-white rounded-xl shadow-[0_4px_12px_rgba(27,58,92,0.08)] border border-[#e0e3e5] p-8 text-center">
+          <span className="material-symbols-outlined text-[#c3c6cf] text-5xl mb-3 block">check_circle</span>
+          <p style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }} className="text-base font-semibold text-[#191c1e] mb-1">No SIPs to track</p>
+          <p style={{ fontFamily: "'Inter', sans-serif" }} className="text-sm text-[#73777f]">
+            Set monthly SIP amounts on the Monthly Investments tab first.
+          </p>
+        </div>
+      ) : (
+        journeys.map(journey => (
+          <div key={journey.journey_id} className="bg-white rounded-xl shadow-[0_4px_12px_rgba(27,58,92,0.08)] border border-[#e0e3e5] overflow-hidden">
+            {/* Journey header */}
+            <div className="px-5 py-3.5 border-b border-[#e0e3e5] flex items-center gap-2">
+              <span className="material-symbols-outlined text-[18px] text-[#1B3A5C]">savings</span>
+              <h3 style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }} className="text-sm font-semibold text-[#191c1e]">
+                {journey.journey_name}
+              </h3>
+              {/* Mini done count */}
+              {(() => {
+                const jComps = journey.contributors.flatMap(c => c.components);
+                const jDone = jComps.filter(c => c.done).length;
+                return (
+                  <span style={{ fontFamily: "'Inter', sans-serif" }}
+                    className={`ml-auto text-xs font-medium px-2 py-0.5 rounded-full ${
+                      jDone === jComps.length ? 'bg-[#dcfce7] text-[#16a34a]' : 'bg-[#f2f4f6] text-[#73777f]'
+                    }`}>
+                    {jDone}/{jComps.length}
+                  </span>
+                );
+              })()}
+            </div>
+
+            {/* Contributor accordions */}
+            {journey.contributors.map(contrib => {
+              const key = `${journey.journey_id}-${contrib.contributor_id}`;
+              const isExpanded = !expandedContributors.has(key); // expanded by default
+              const contribDone = contrib.components.filter(c => c.done).length;
+
+              return (
+                <div key={contrib.contributor_id} className="border-b border-[#f2f4f6] last:border-0">
+                  {/* Contributor row — clickable to collapse */}
+                  <button
+                    onClick={() => toggleContributor(key)}
+                    className="w-full flex items-center gap-3 px-5 py-2.5 hover:bg-[#f7f9fb] transition-colors text-left"
+                  >
+                    <div className="w-6 h-6 rounded-full bg-[#1B3A5C]/10 flex items-center justify-center shrink-0">
+                      <span style={{ fontFamily: "'Inter', sans-serif" }} className="text-[10px] font-bold text-[#1B3A5C]">
+                        {contrib.contributor_name.charAt(0).toUpperCase()}
+                      </span>
+                    </div>
+                    <span style={{ fontFamily: "'Inter', sans-serif" }} className="text-sm font-medium text-[#43474e] flex-1">
+                      {contrib.contributor_name}
+                    </span>
+                    <span style={{ fontFamily: "'Inter', sans-serif" }} className="text-xs text-[#73777f]">
+                      {contribDone}/{contrib.components.length}
+                    </span>
+                    <span
+                      className="material-symbols-outlined text-[#73777f] text-[18px] transition-transform duration-200"
+                      style={{ transform: isExpanded ? 'rotate(180deg)' : 'rotate(0deg)' }}
+                    >
+                      expand_more
+                    </span>
+                  </button>
+
+                  {/* Component checkboxes */}
+                  {isExpanded && (
+                    <div className="bg-[#fafbfc]">
+                      {contrib.components.map((comp, idx) => (
+                        <div
+                          key={comp.id}
+                          className={`flex items-center gap-3 px-5 py-3 ${
+                            idx < contrib.components.length - 1 ? 'border-b border-[#f2f4f6]' : ''
+                          }`}
+                        >
+                          {/* Checkbox */}
+                          <button
+                            onClick={() => markMutation.mutate({ component_id: comp.id, month: selectedMonth, undo: comp.done })}
+                            disabled={markMutation.isPending}
+                            className="shrink-0"
+                          >
+                            <span
+                              className={`material-symbols-outlined text-[22px] transition-colors ${
+                                comp.done ? 'text-[#16a34a]' : 'text-[#c3c6cf] hover:text-[#1B3A5C]'
+                              }`}
+                            >
+                              {comp.done ? 'check_circle' : 'radio_button_unchecked'}
+                            </span>
+                          </button>
+
+                          {/* Info */}
+                          <div className="flex-1 min-w-0">
+                            <p style={{ fontFamily: "'Inter', sans-serif" }}
+                              className={`text-sm font-medium truncate ${comp.done ? 'text-[#73777f] line-through' : 'text-[#191c1e]'}`}>
+                              {comp.instrument_name}
+                            </p>
+                            <p style={{ fontFamily: "'Inter', sans-serif" }} className="text-xs text-[#73777f]">
+                              {comp.instrument_type}
+                              {comp.done && comp.invested_at && (
+                                <span className="ml-1 text-[#16a34a]">
+                                  · ✓ {new Date(comp.invested_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
+                                </span>
+                              )}
+                            </p>
+                          </div>
+
+                          {/* SIP amount */}
+                          <span style={{ fontFamily: "'Inter', sans-serif" }}
+                            className={`text-sm font-semibold whitespace-nowrap ${comp.done ? 'text-[#73777f]' : 'text-[#191c1e]'}`}>
+                            ₹{comp.monthly_sip.toLocaleString('en-IN')}
+                            <span className="text-xs font-normal text-[#73777f]">/mo</span>
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        ))
+      )}
+
+      {/* Telegram Log */}
+      {(isAdmin || telegramLog.length > 0) && (
+        <div className="bg-white rounded-xl shadow-[0_4px_12px_rgba(27,58,92,0.08)] border border-[#e0e3e5] overflow-hidden">
+          <button
+            onClick={() => setLogOpen(p => !p)}
+            className="w-full flex items-center gap-3 px-5 py-3.5 hover:bg-[#f7f9fb] transition-colors text-left"
+          >
+            <span className="material-symbols-outlined text-[18px] text-[#73777f]">send</span>
+            <span style={{ fontFamily: "'Inter', sans-serif" }} className="text-sm font-medium text-[#43474e] flex-1">
+              Telegram Log
+            </span>
+            {telegramLog.filter(m => m.status === 'failed').length > 0 && (
+              <span className="bg-[#ba1a1a] text-white text-xs font-semibold px-2 py-0.5 rounded-full">
+                {telegramLog.filter(m => m.status === 'failed').length} failed
+              </span>
+            )}
+            {telegramLog.length > 0 && (
+              <span style={{ fontFamily: "'Inter', sans-serif" }} className="text-xs text-[#73777f]">
+                {telegramLog.length} message{telegramLog.length !== 1 ? 's' : ''}
+              </span>
+            )}
+            <span
+              className="material-symbols-outlined text-[#73777f] text-[18px] transition-transform duration-200"
+              style={{ transform: logOpen ? 'rotate(180deg)' : 'rotate(0deg)' }}
+            >
+              expand_more
+            </span>
+          </button>
+
+          {logOpen && (
+            <div className="border-t border-[#e0e3e5]">
+              {telegramLog.length === 0 ? (
+                <div className="px-5 py-6 text-center">
+                  <p style={{ fontFamily: "'Inter', sans-serif" }} className="text-sm text-[#73777f]">
+                    No Telegram messages yet. Configure the bot to get started.
+                  </p>
+                </div>
+              ) : (
+                telegramLog.map((entry, idx) => (
+                  <div
+                    key={entry.id}
+                    className={`flex items-start gap-3 px-5 py-3.5 ${
+                      idx < telegramLog.length - 1 ? 'border-b border-[#f2f4f6]' : ''
+                    }`}
+                  >
+                    {/* Status icon */}
+                    <span
+                      className={`material-symbols-outlined text-[18px] shrink-0 mt-0.5 ${
+                        entry.status === 'processed' ? 'text-[#16a34a]' : 'text-[#ba1a1a]'
+                      }`}
+                    >
+                      {entry.status === 'processed' ? 'check_circle' : 'error'}
+                    </span>
+
+                    {/* Content */}
+                    <div className="flex-1 min-w-0">
+                      <p style={{ fontFamily: "'Inter', sans-serif" }} className="text-sm font-medium text-[#191c1e]">
+                        "{entry.raw_text}"
+                      </p>
+                      {entry.status === 'processed' && entry.instrument_name && (
+                        <p style={{ fontFamily: "'Inter', sans-serif" }} className="text-xs text-[#16a34a] mt-0.5">
+                          {entry.action === 'undo' ? '↩️ Unmarked' : '✅ Marked'}: {entry.instrument_name}
+                          {entry.contributor_name && ` (${entry.contributor_name})`}
+                          {entry.month && ` · ${monthLabel(entry.month)}`}
+                        </p>
+                      )}
+                      {entry.status === 'failed' && (
+                        <p style={{ fontFamily: "'Inter', sans-serif" }} className="text-xs text-[#ba1a1a] mt-0.5">
+                          ❌ {entry.reason}
+                        </p>
+                      )}
+                      <p style={{ fontFamily: "'Inter', sans-serif" }} className="text-xs text-[#73777f] mt-0.5">
+                        {new Date(entry.received_at).toLocaleString('en-IN', {
+                          day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'
+                        })}
+                      </p>
+                    </div>
+
+                    {/* Dismiss */}
+                    <button
+                      onClick={() => dismissMutation.mutate(entry.id)}
+                      disabled={dismissMutation.isPending}
+                      className="shrink-0 p-1 text-[#73777f] hover:text-[#ba1a1a] transition-colors rounded"
+                      title="Dismiss"
+                    >
+                      <span className="material-symbols-outlined text-[16px]">close</span>
+                    </button>
+                  </div>
+                ))
+              )}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
 // ── Portfolio Advisor Tab ──────────────────────────────────────────────────────
 
 function AdvisorTab() {
@@ -613,6 +1023,7 @@ export default function Plan() {
 
   const tabs: { id: PlanTab; label: string }[] = [
     { id: 'monthly', label: 'Monthly Investments' },
+    { id: 'tracker', label: 'Monthly Tracker' },
     { id: 'advisor', label: 'Portfolio Advisor' },
   ];
 
@@ -644,6 +1055,7 @@ export default function Plan() {
 
       {/* Tab content */}
       {tab === 'monthly' && <MonthlyInvestmentsTab userId={userId} isAdmin={isAdmin} />}
+      {tab === 'tracker' && <MonthlyTrackerTab isAdmin={isAdmin} />}
       {tab === 'advisor' && <AdvisorTab />}
     </div>
   );
