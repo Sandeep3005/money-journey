@@ -15,3 +15,8 @@ server/data/
 package.json
 CLAUDE.md
 data/
+
+# Local-only files
+backup-db.cjs
+missing-things.md
+money-journey-plan/
