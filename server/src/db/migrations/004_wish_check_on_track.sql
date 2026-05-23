@@ -1,1 +1,0 @@
-ALTER TABLE wishes ADD COLUMN check_on_track INTEGER NOT NULL DEFAULT 1;

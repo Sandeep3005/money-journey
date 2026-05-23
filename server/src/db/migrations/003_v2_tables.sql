@@ -53,15 +53,16 @@ CREATE TABLE loans (
 -- current_amount tracks how much has been set aside so far.
 -- sort_order controls display priority in the Wishes screen.
 CREATE TABLE wishes (
-  id             INTEGER PRIMARY KEY AUTOINCREMENT,
-  name           TEXT    NOT NULL,
-  target_amount  REAL    NOT NULL CHECK(target_amount > 0),
-  monthly_saving REAL    NOT NULL DEFAULT 0 CHECK(monthly_saving >= 0),
-  current_amount REAL    NOT NULL DEFAULT 0 CHECK(current_amount >= 0),
-  target_date    TEXT,
-  sort_order     INTEGER NOT NULL DEFAULT 0,
-  created_at     TEXT    NOT NULL DEFAULT (datetime('now')),
-  updated_at     TEXT    NOT NULL DEFAULT (datetime('now'))
+  id              INTEGER PRIMARY KEY AUTOINCREMENT,
+  name            TEXT    NOT NULL,
+  target_amount   REAL    NOT NULL CHECK(target_amount > 0),
+  monthly_saving  REAL    NOT NULL DEFAULT 0 CHECK(monthly_saving >= 0),
+  current_amount  REAL    NOT NULL DEFAULT 0 CHECK(current_amount >= 0),
+  target_date     TEXT,
+  sort_order      INTEGER NOT NULL DEFAULT 0,
+  check_on_track  INTEGER NOT NULL DEFAULT 1,
+  created_at      TEXT    NOT NULL DEFAULT (datetime('now')),
+  updated_at      TEXT    NOT NULL DEFAULT (datetime('now'))
 );
 
 -- ── Emergency Fund ────────────────────────────────────────────────────────────

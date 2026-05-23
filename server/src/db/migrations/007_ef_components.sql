@@ -6,6 +6,7 @@ CREATE TABLE ef_components (
   contributor_id       INTEGER NOT NULL REFERENCES contributors(id) ON DELETE CASCADE,
   instrument_type      TEXT    NOT NULL CHECK(instrument_type IN ('savings_account', 'fd', 'liquid_mf', 'other')),
   current_amount       REAL    NOT NULL DEFAULT 0 CHECK(current_amount >= 0),
+  institution_name     TEXT,
   maturity_date        TEXT,
   nominee_applicable   INTEGER NOT NULL DEFAULT 0 CHECK(nominee_applicable IN (0, 1)),
   nominee_name         TEXT,
