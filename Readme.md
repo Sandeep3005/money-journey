@@ -98,7 +98,7 @@ docker compose up
 All your data is saved in a file on your computer:
 
 ```
-money-journey/data/money-journey.db
+money-journey/data/money-journey-v2.db
 ```
 
 This file is **never uploaded anywhere**. To back up your data, simply copy this file somewhere safe.
