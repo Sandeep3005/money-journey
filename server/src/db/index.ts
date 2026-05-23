@@ -16,7 +16,10 @@ import path from 'path';
 import fs from 'fs';
 
 // D-03: DB_PATH resolved from environment or default local path
-const DB_PATH = process.env.DB_PATH ?? path.join(process.cwd(), 'data', 'money-journey-v2.db');
+// Uses import.meta.dirname (server/src/db/ in dev, server/dist/db/ in prod) so that
+// going up 3 levels always lands at the project root regardless of cwd.
+// Docker overrides this with DB_PATH=/app/data/money-journey-v2.db via docker-compose.yml.
+const DB_PATH = process.env.DB_PATH ?? path.join(import.meta.dirname, '..', '..', '..', 'data', 'money-journey-v2.db');
 
 // Ensure the data directory exists — important for local dev without Docker volume
 // Docker volume mount creates the directory; local dev may not have ./data/ yet
