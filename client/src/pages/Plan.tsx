@@ -659,6 +659,8 @@ function nextMonth(yyyyMM: string): string {
 
 // ── Monthly Tracker Tab ────────────────────────────────────────────────────────
 
+const MIN_TRACKER_MONTH = '2026-05'; // Tracker started — don't navigate before this month
+
 function MonthlyTrackerTab({ isAdmin }: { isAdmin: boolean }) {
   const qc = useQueryClient();
   const currentM = toYYYYMM(new Date());
@@ -671,11 +673,13 @@ function MonthlyTrackerTab({ isAdmin }: { isAdmin: boolean }) {
     queryFn: () => apiFetch<TrackerSummary>(`/tracker/summary?month=${selectedMonth}`),
   });
 
-  const { data: telegramLog = [] } = useQuery<TelegramLogEntry[]>({
+  const { data: telegramLogRaw = [] } = useQuery<TelegramLogEntry[]>({
     queryKey: ['telegram-log'],
     queryFn: () => apiFetch<TelegramLogEntry[]>('/tracker/telegram-log'),
     refetchInterval: 30_000, // poll every 30s to catch new bot messages
   });
+  // Server returns dismissed entries for up to 30 days; filter them out for display
+  const telegramLog = telegramLogRaw.filter(e => e.dismissed === 0);
 
   const markMutation = useMutation({
     mutationFn: ({ component_id, month, undo }: { component_id: number; month: string; undo: boolean }) =>
@@ -702,6 +706,7 @@ function MonthlyTrackerTab({ isAdmin }: { isAdmin: boolean }) {
   };
 
   const isCurrentMonth = selectedMonth === currentM;
+  const isMinMonth = selectedMonth === MIN_TRACKER_MONTH;
 
   if (isLoading) {
     return (
@@ -731,7 +736,8 @@ function MonthlyTrackerTab({ isAdmin }: { isAdmin: boolean }) {
       <div className="bg-white rounded-xl shadow-[0_4px_12px_rgba(27,58,92,0.08)] border border-[#e0e3e5] px-4 py-3 flex items-center justify-between">
         <button
           onClick={() => setSelectedMonth(prevMonth(selectedMonth))}
-          className="p-2 rounded-lg hover:bg-[#f2f4f6] text-[#43474e] transition-colors"
+          disabled={isMinMonth}
+          className="p-2 rounded-lg hover:bg-[#f2f4f6] text-[#43474e] transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
         >
           <span className="material-symbols-outlined text-[20px]">chevron_left</span>
         </button>
