@@ -585,11 +585,21 @@ export default function Liabilities() {
     deleteMutation.mutate(loan.id);
   };
 
-  const totalOutstanding = loans.reduce((s, l) => s + l.outstanding_amount, 0);
-  const totalEmi = loans.reduce((s, l) => s + l.emi_amount, 0);
+  const finishedLoans = loans.filter((l) => l.months_remaining === 0);
+  const activeLoans = loans.filter((l) => l.months_remaining !== 0);
+
+  const totalOutstanding = activeLoans.reduce((s, l) => s + l.outstanding_amount, 0);
+  const totalEmi = activeLoans.reduce((s, l) => s + l.emi_amount, 0);
+
+  const sortByEndDate = (a: Loan, b: Loan) => {
+    if (a.months_remaining === null && b.months_remaining === null) return 0;
+    if (a.months_remaining === null) return 1;
+    if (b.months_remaining === null) return -1;
+    return a.months_remaining - b.months_remaining;
+  };
 
   const loansByType = LOAN_TYPES
-    .map((t) => ({ ...t, loans: loans.filter((l) => l.loan_type === t.value) }))
+    .map((t) => ({ ...t, loans: activeLoans.filter((l) => l.loan_type === t.value).sort(sortByEndDate) }))
     .filter((g) => g.loans.length > 0);
 
   const isPending = createMutation.isPending || updateMutation.isPending;
@@ -684,7 +694,7 @@ export default function Liabilities() {
               Active Loans
             </p>
             <p style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }} className="text-2xl font-semibold text-[#191c1e]">
-              {loans.length}
+              {activeLoans.length}
             </p>
           </div>
         </section>
@@ -704,7 +714,7 @@ export default function Liabilities() {
             </button>
           </div>
 
-          {loans.length === 0 ? (
+          {activeLoans.length === 0 && finishedLoans.length === 0 ? (
             <div className="bg-white rounded-xl border border-[#c3c6cf]/30 p-12 text-center shadow-[0_4px_12px_rgba(27,58,92,0.12)]">
               <span className="material-symbols-outlined text-[48px] text-[#c3c6cf] block mb-4">credit_score</span>
               <p style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }} className="text-xl font-semibold text-[#191c1e] mb-2">
@@ -721,7 +731,7 @@ export default function Liabilities() {
                 + Add Loan
               </button>
             </div>
-          ) : (
+          ) : activeLoans.length === 0 ? null : (
             <div className="flex flex-col gap-4">
               {loansByType.map(({ value, label, emoji, loans: groupLoans }) => {
                 const isOpen = openGroups[value] !== false;
@@ -793,6 +803,35 @@ export default function Liabilities() {
             </div>
           )}
         </section>
+
+        {/* Finished section */}
+        {finishedLoans.length > 0 && (
+          <section>
+            <div className="flex items-center gap-3 mb-6">
+              <span className="material-symbols-outlined text-[#16a34a] text-[28px]">verified</span>
+              <h2 style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }} className="text-2xl font-semibold text-[#191c1e]">
+                Finished
+              </h2>
+              <span style={{ fontFamily: "'Inter', sans-serif" }} className="bg-[#16a34a]/10 text-[#16a34a] text-xs font-semibold px-2.5 py-1 rounded-full">
+                {finishedLoans.length} {finishedLoans.length === 1 ? 'loan' : 'loans'} paid off
+              </span>
+            </div>
+            <div className="flex flex-col gap-4 opacity-70">
+              {finishedLoans.map((loan) => {
+                const canEdit = isAdmin || loan.contributor_id === user?.id;
+                return (
+                  <LoanCard
+                    key={loan.id}
+                    loan={loan}
+                    canEdit={canEdit}
+                    onEdit={() => openEdit(loan)}
+                    onDelete={() => handleDelete(loan)}
+                  />
+                );
+              })}
+            </div>
+          </section>
+        )}
 
       </main>
 
