@@ -636,7 +636,12 @@ interface TelegramLogEntry {
 // ── Month helpers ──────────────────────────────────────────────────────────────
 
 function toYYYYMM(date: Date): string {
-  return date.toISOString().slice(0, 7);
+  // Use local date components, not toISOString() (UTC) — in timezones ahead of
+  // UTC (e.g. IST, UTC+5:30), local midnight on the 1st of a month serializes to
+  // 18:30 the previous day in UTC, which silently rolls the month back by one.
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  return `${year}-${month}`;
 }
 
 function monthLabel(yyyyMM: string): string {
